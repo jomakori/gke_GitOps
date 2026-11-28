@@ -110,7 +110,7 @@ virtualServices:
       host: opencost.opencost.svc.cluster.local
       port: 9090
 
-  # Hermes built-in dashboard (agent port 9119): high-level Hermes admin —
+  # Hermes built-in dashboard (agent webapp port 9120): high-level Hermes admin —
   # /api/analytics/usage (token usage), /api/analytics/models, sessions,
   # cron jobs, skills hub, config, system stats. Public (no CF Access): the
   # dashboard has its own basic-auth login (HERMES_DASHBOARD_BASIC_AUTH_* from
@@ -121,7 +121,7 @@ virtualServices:
     host: hermes.maklab.net
     destination:
       host: openagent-hermes-agent.openagent.svc.cluster.local
-      port: 9119
+      port: 9120
 
 # Hosts whose route is declared elsewhere and that still need the DENY policy of
 # `enablePrivate`. Each entry emits a `require-cf-access-<host>` AuthorizationPolicy
