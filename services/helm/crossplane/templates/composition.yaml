@@ -51,18 +51,13 @@ spec:
                 fromFieldPath: spec.policies
                 toFieldPath: spec.forProvider.policies
               # Adopt an existing app by id; with no appId the patch is skipped
-              # and the provider creates the app itself. Combine drops the patch
-              # when a variable is missing, which is the default Optional policy.
-              # The provider imports by "<accounts>/<account_id>/<app_id>", a
-              # bare app id fails with "expected urlencoded segments".
-              - type: CombineFromComposite
-                combine:
-                  variables:
-                    - fromFieldPath: spec.accountId
-                    - fromFieldPath: spec.appId
-                  strategy: string
-                  string:
-                    fmt: "accounts/%s/%s"
+              # and the provider creates the app itself. The external name is the
+              # bare app id — the form the provider itself writes back after a
+              # create. A qualified "accounts/<account_id>/<app_id>" reads as a
+              # different resource, so the provider posts and Cloudflare answers
+              # 409 application_already_exists instead of adopting.
+              - type: FromCompositeFieldPath
+                fromFieldPath: spec.appId
                 toFieldPath: metadata.annotations[crossplane.io/external-name]
               # Surface the issued audience on the XR so the istio app's
               # virtualServices.<name>.aud can be filled without reading the MR.
