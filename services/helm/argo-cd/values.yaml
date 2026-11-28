@@ -103,6 +103,63 @@ argo-cd:
         hs.status = "Healthy"
         hs.message = "CronJob completed its last scheduled run successfully"
         return hs
+      # Health checks for Crossplane v2 operations. ArgoCD has no built-in health
+      # for ops.crossplane.io, so both kinds sat Progressing forever: the crossplane
+      # Application hung on "waiting for healthy state of
+      # ops.crossplane.io/CronOperation" and never applied the next sync wave, which
+      # left RequestAuthentication/cf-access-jwt uncreated. A CronOperation is only
+      # ever "Scheduling + Synced" — it has no run of its own to succeed — so Synced
+      # is what "the controller accepted this object" means.
+      resource.customizations.health.ops.crossplane.io_CronOperation: |
+        hs = {}
+        if obj.status ~= nil then
+          for _, condition in ipairs(obj.status.conditions or {}) do
+            if condition.type == "Synced" then
+              if condition.status == "True" then
+                hs.status = "Healthy"
+              else
+                hs.status = "Degraded"
+              end
+              hs.message = condition.reason
+            end
+          end
+        end
+        if hs.status == nil then
+          hs.status = "Progressing"
+          hs.message = "Waiting for the controller to accept the CronOperation"
+        end
+        return hs
+      resource.customizations.health.ops.crossplane.io_WatchOperation: |
+        hs = {}
+        local synced = nil
+        local watching = nil
+        if obj.status ~= nil then
+          for _, condition in ipairs(obj.status.conditions or {}) do
+            if condition.type == "Synced" then
+              synced = condition
+            elseif condition.type == "Watching" then
+              watching = condition
+            end
+          end
+        end
+        if synced == nil then
+          hs.status = "Progressing"
+          hs.message = "Waiting for the controller to accept the WatchOperation"
+          return hs
+        end
+        if synced.status ~= "True" then
+          hs.status = "Degraded"
+          hs.message = synced.reason
+          return hs
+        end
+        if watching ~= nil and watching.status ~= "True" then
+          hs.status = "Degraded"
+          hs.message = watching.reason
+          return hs
+        end
+        hs.status = "Healthy"
+        hs.message = "Watching"
+        return hs
 
   # ┌──────────────────────────────────────────────────────────────────────────┐
   # │ API Server                                                               │
