@@ -185,10 +185,6 @@ Two layers of VirtualServices exist:
 | virtualServices.argocd.destination.tls.insecureSkipVerify | bool | `true` |  |
 | virtualServices.argocd.enabled | bool | `true` |  |
 | virtualServices.argocd.host | string | `"argocd.maklab.net"` |  |
-| virtualServices.hermes-dashboard.destination.host | string | `"openagent-hermes-agent.openagent.svc.cluster.local"` |  |
-| virtualServices.hermes-dashboard.destination.port | int | `9119` |  |
-| virtualServices.hermes-dashboard.enabled | bool | `true` |  |
-| virtualServices.hermes-dashboard.host | string | `"hermes.maklab.net"` |  |
 | virtualServices.opencost.destination.host | string | `"opencost.opencost.svc.cluster.local"` |  |
 | virtualServices.opencost.destination.port | int | `9090` |  |
 | virtualServices.opencost.enabled | bool | `false` |  |
