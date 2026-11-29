@@ -10,15 +10,15 @@
 # it is a GENERATED artifact and must never be hand-edited.
 #
 # Usage:
-#   ./.useful-scripts/render_local_skill.sh
+#   ./.assets/scripts/render_local_skill.sh
 #
 # Requires: helm, yq (mikefarah yq v4+). macOS-safe (no GNU-isms).
 
 set -euo pipefail
 
-# Resolve repo root (parent of .useful-scripts)
+# Resolve repo root (parent of .assets/scripts)
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
-REPO_ROOT="$(cd "${SCRIPT_DIR}/.." && pwd)"
+REPO_ROOT="$(git rev-parse --show-toplevel)"
 CHART_DIR="${REPO_ROOT}/services/helm/openagent"
 
 OUT_DIR="${HOME}/.config/opencode/skills/k8s-gitops-context"

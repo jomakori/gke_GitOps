@@ -41,10 +41,21 @@ TOP_LEVEL_KEY = re.compile(r"^([A-Za-z_][A-Za-z0-9_.-]*):")
 DEP_FIELD = re.compile(r"^(name|alias|condition):\s*(.+?)\s*$")
 
 
+def repo_root() -> str:
+    """Walk up to the repo marker so moving this script cannot break the default."""
+    path = os.path.dirname(os.path.abspath(__file__))
+    while not os.path.isfile(os.path.join(path, ".pre-commit-config.yaml")):
+        parent = os.path.dirname(path)
+        if parent == path:
+            raise SystemExit("FAIL: repo root (.pre-commit-config.yaml) not found")
+        path = parent
+    return path
+
+
 def chart_dirs(argv: list[str]) -> list[str]:
     if argv:
         return argv
-    root = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+    root = repo_root()
     found = []
     for path in glob.glob(os.path.join(root, "**", "Chart.yaml"), recursive=True):
         if "/.git/" in path or "/charts/" in path:
@@ -126,7 +137,7 @@ def check(chart_dir: str) -> list[str]:
         keys = top_level_keys(fh.read())
     refs = template_refs(chart_dir)
 
-    root = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+    root = repo_root()
     rel = os.path.relpath(chart_dir, root)
     for key in keys:
         if key in routable or key in refs or key in ALLOWED_ALWAYS:

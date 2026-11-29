@@ -1,10 +1,10 @@
 #!/usr/bin/env bash
 # Render the MCP manifest from values.yaml and lint it with the gitopsctl
-# binary (mcp verify --mode validate). Usage: ./useful-scripts/validate_mcp_manifest.sh
+# binary (mcp verify --mode validate). Usage: ./.assets/scripts/validate_mcp_manifest.sh
 set -euo pipefail
 
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
-ROOT="$(cd "$SCRIPT_DIR/.." && pwd)"
+ROOT="$(git rev-parse --show-toplevel)"
 
 # Machines without the Go toolchain skip (CI/devbox install it explicitly).
 if ! command -v go >/dev/null 2>&1; then
@@ -21,5 +21,5 @@ helm dependency update . >/dev/null
 helm template . --skip-schema-validation --validate=false > /tmp/openagent-rendered.yaml
 yq '. | select(.kind=="ConfigMap" and .metadata.name=="openagent-mcp-manifest") | .data."mcp-manifest"' /tmp/openagent-rendered.yaml > /tmp/mcp-manifest.json
 
-cd "$ROOT/.useful-scripts/gitopsctl"
+cd "$SCRIPT_DIR/gitopsctl"
 go run ./cmd/gitopsctl mcp verify --manifest /tmp/mcp-manifest.json --mode validate

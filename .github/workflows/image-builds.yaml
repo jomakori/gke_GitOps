@@ -54,7 +54,7 @@ on:
       - main
     paths:
       - .assets/images/ocp/**
-      - .useful-scripts/gitopsctl/**
+      - .assets/scripts/gitopsctl/**
       - .assets/images/gitopsctl/**
       - .github/workflows/image-builds.yaml
 
@@ -103,7 +103,7 @@ jobs:
               - '.assets/images/ocp/**'
               - '.github/workflows/image-builds.yaml'
             gitopsctl:
-              - '.useful-scripts/gitopsctl/**'
+              - '.assets/scripts/gitopsctl/**'
               - '.assets/images/gitopsctl/**'
               - '.github/workflows/image-builds.yaml'
 
@@ -202,7 +202,7 @@ jobs:
         uses: actions/checkout@v7
 
       - name: Stage gitopsctl module into build context
-        run: cp -a .useful-scripts/gitopsctl/. .assets/images/gitopsctl/src/
+        run: cp -a .assets/scripts/gitopsctl/. .assets/images/gitopsctl/src/
 
       - name: Set up Docker Buildx
         uses: docker/setup-buildx-action@v4

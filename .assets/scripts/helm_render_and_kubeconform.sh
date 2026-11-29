@@ -74,7 +74,7 @@ for chart_dir in "${CHARTS[@]}"; do
     fi
     # hermes-agent schema rejects Helm's injected `global` key; patch the
     # fresh tgz so schema-validating runs pass (no-op for other charts).
-    .useful-scripts/patch_hermes_schema.sh "${chart_dir}" >/dev/null
+    .assets/scripts/patch_hermes_schema.sh "${chart_dir}" >/dev/null
     # Charts whose render inputs come from ArgoCD (helm parameters) carry a
     # .ci-values.yaml so a bare render still resolves them — same convention as
     # ct_check.sh.

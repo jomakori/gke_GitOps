@@ -8,7 +8,7 @@ namespace: "openagent"
 # skill body for the in-cluster ConfigMap (GitHub MCP + /workspace/repos paths,
 # no local absolute paths). "local" renders for the opencode workstation
 # (~/.config/opencode/skills) with /Users/maklab paths + Repo Locations block.
-# The local SKILL.md is a GENERATED COPY via .useful-scripts/render_local_skill.sh.
+# The local SKILL.md is a GENERATED COPY via .assets/scripts/render_local_skill.sh.
 runtimeMode: "cluster"
 
 # Shared GHCR pull secret

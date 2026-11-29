@@ -64,7 +64,7 @@ jobs:
           # from GitHub releases on every run, re-resolving the newest patch each
           # time. That download 504'd twice and killed the job in ~30s before any
           # chart was even rendered. Nothing here needs 3.10: every script in
-          # .useful-scripts/ is stdlib-only.
+          # .assets/scripts/ is stdlib-only.
           python-version: "3.15"
 
       - name: Ensure PyYAML
@@ -220,7 +220,7 @@ jobs:
         # Dependency-free by design (no PyYAML): a gate that needs its own bootstrap
         # tends to get skipped rather than fixed.
         run: |
-          .useful-scripts/check_values_reachability.py
+          .assets/scripts/check_values_reachability.py
 
       - name: Duplicate YAML mapping keys — STRICT
         # A value declared twice in the same block renders byte-perfect, passes
@@ -231,7 +231,7 @@ jobs:
         # policy gate this one is STRICT from day one -- a duplicate key is never
         # intentional, so there is no backlog to grandfather. Dependency-free by
         # design (stdlib only), like the gate above.
-        run: .useful-scripts/check_yaml_duplicate_keys.py
+        run: .assets/scripts/check_yaml_duplicate_keys.py
 
       - name: OMO chain layer invariant (no same-layer fallback hops)
         # A chain where two consecutive hops share a provider layer renders
@@ -266,7 +266,7 @@ jobs:
             helm template "$name" "$chart" --skip-schema-validation --validate=false "${cv[@]}" \
               > "$outdir/$name.yaml" 2>/dev/null || echo "::warning::render failed for $chart"
           done
-          .useful-scripts/check_workload_policy.py "$outdir"
+          .assets/scripts/check_workload_policy.py "$outdir"
 
       - name: Run Lint
         env:
@@ -283,7 +283,7 @@ jobs:
       - name: Validate LiteLLM ConfigMap
         if: contains(steps.changed-files.outputs.all_changed_files, 'services/helm/openagent/values.yaml') || inputs.chart == 'services/helm/openagent'
         run: |
-          .useful-scripts/validate_litellm_config.sh
+          .assets/scripts/validate_litellm_config.sh
 
       - name: Validate MCP manifest (pins/timeouts/lifecycle/cache/env/probes)
         # Runs on every PR; on a manual dispatch it can be switched off. NB: the
@@ -303,14 +303,14 @@ jobs:
           # declaring its toolchain layout, and every auth_probe naming a
           # declared tool. Static policy lives in the binary, not in a Python
           # script.
-          .useful-scripts/validate_mcp_manifest.sh
+          .assets/scripts/validate_mcp_manifest.sh
 
       - name: Go build + test + vet
         # Cheap fail-fast gate for the stdlib-only gitopsctl Go module. Runs on
         # every PR (no chart-path filtering) so a broken build/test/vet is
         # caught before the heavier helm render steps. Reuses the Setup Go step
         # above (go 1.24).
-        run: cd .useful-scripts/gitopsctl && go build ./... && go test ./... && go vet ./...
+        run: cd .assets/scripts/gitopsctl && go build ./... && go test ./... && go vet ./...
 
       - name: Helm template block balance (gitopsctl chart templates)
         # Catches two defects that render-then-validate cannot see, because the
@@ -321,14 +321,14 @@ jobs:
         #   - a guard missing its `{{- end }}` renders nothing at all, silently.
         # Both are one missing line in a template whose YAML is otherwise valid.
         # Runs on every PR with no chart-path filtering, like the Go gate above.
-        run: .useful-scripts/check_template_balance.sh
+        run: .assets/scripts/check_template_balance.sh
 
       - name: LiteLLM model policy (gitopsctl validate litellm-config)
         # A per-model `cache` inside litellm_params is a 400 on every request
         # to that route, and nothing else in this workflow sees it: valid YAML,
         # clean render, clean kubeconform, healthy sync, healthy neighbours.
-        working-directory: .useful-scripts/gitopsctl
-        run: go run ./cmd/gitopsctl validate litellm-config --values ../../services/helm/openagent/values.yaml
+        working-directory: .assets/scripts/gitopsctl
+        run: go run ./cmd/gitopsctl validate litellm-config --values ../../../services/helm/openagent/values.yaml
 
       - name: kubeconform (validate rendered manifests against K8s OpenAPI)
         # Guard on the event explicitly: `inputs.*` is EMPTY on pull_request
@@ -368,7 +368,7 @@ jobs:
             cv=()
             if [ -f "$d/.ci-values.yaml" ]; then cv=(-f "$d/.ci-values.yaml"); fi
             helm dependency update "$d" > /dev/null 2>&1
-            .useful-scripts/patch_hermes_schema.sh "$d" > /dev/null
+            .assets/scripts/patch_hermes_schema.sh "$d" > /dev/null
             helm template "$d" --skip-schema-validation --validate=false "${cv[@]}" > /tmp/rendered.yaml
             # -ignore-missing-schemas: skip CRDs (ExternalSecret, SGCluster,
             # VirtualService, etc.) — their schemas aren't in kubeconform's
@@ -408,7 +408,7 @@ jobs:
           if [ ${#helm_dirs[@]} -eq 0 ]; then echo "No charts; skipping."; exit 0; fi
           for d in "${helm_dirs[@]}"; do
             [ -d "$d/tests" ] || continue
-            .useful-scripts/helm_unittest_openagent.sh "$d"
+            .assets/scripts/helm_unittest_openagent.sh "$d"
           done
 
       - name: selector-check (selector.matchLabels == template.metadata.labels)
@@ -449,9 +449,9 @@ jobs:
             cv=()
             if [ -f "$d/.ci-values.yaml" ]; then cv=(-f "$d/.ci-values.yaml"); fi
             helm dependency update "$d" > /dev/null 2>&1
-            .useful-scripts/patch_hermes_schema.sh "$d" > /dev/null
+            .assets/scripts/patch_hermes_schema.sh "$d" > /dev/null
             helm template "$d" --skip-schema-validation --validate=false "${cv[@]}" > /tmp/rendered.yaml
-            .useful-scripts/check_selectors.sh /tmp/rendered.yaml
+            .assets/scripts/check_selectors.sh /tmp/rendered.yaml
           done
 
       - name: Run Render (helm lint + helm template)

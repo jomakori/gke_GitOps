@@ -30,7 +30,7 @@ repos:
     hooks:
       - id: validate-litellm-config
         name: Validate LiteLLM ConfigMap
-        entry: .useful-scripts/validate_litellm_config.sh
+        entry: .assets/scripts/validate_litellm_config.sh
         language: system
         files: ^services/helm/openagent/values\.yaml$
         pass_filenames: false
@@ -50,7 +50,7 @@ repos:
           parser. Rendering first means the linter sees the actual
           YAML the cluster will see, not the Go template that
           produced it.
-        entry: .useful-scripts/helm_render_and_kubeconform.sh
+        entry: .assets/scripts/helm_render_and_kubeconform.sh
         language: system
         files: ^services/helm/.*/templates/.*\.(yaml|yml)$
         pass_filenames: true
@@ -62,7 +62,7 @@ repos:
           the hermes-agent schema patch (idempotent) and cleans the stale
           OCI subchart extract that otherwise breaks the next run. Skips
           silently when the plugin is missing (CI/devbox install it).
-        entry: .useful-scripts/helm_unittest_openagent.sh
+        entry: .assets/scripts/helm_unittest_openagent.sh
         language: system
         files: ^services/helm/openagent/
         pass_filenames: false
@@ -106,7 +106,7 @@ repos:
           dependency's name/alias (to be routed to that subchart) or in a
           template's `.Values.<key>` (to be consumed by this chart). Never
           under a spelling that is neither.
-        entry: .useful-scripts/check_values_reachability.py
+        entry: .assets/scripts/check_values_reachability.py
         language: system
         files: ^services/helm/.*/(values\.yaml|Chart\.yaml)$
         pass_filenames: false
@@ -119,7 +119,7 @@ repos:
           server's own package cache, a uvx server's toolchain env, auth-probe
           declarations). Same binary as the CI step. Skips when the Go
           toolchain is absent.
-        entry: .useful-scripts/validate_mcp_manifest.sh
+        entry: .assets/scripts/validate_mcp_manifest.sh
         language: system
         files: ^services/helm/openagent/(values\.yaml|templates/hooks\.yaml)$
         pass_filenames: false
@@ -130,7 +130,7 @@ repos:
           or orphaned — the two failure modes that render silently or blame a
           file nobody edited. Same binary as the CI step. Skips when the Go
           toolchain is absent.
-        entry: .useful-scripts/check_template_balance.sh
+        entry: .assets/scripts/check_template_balance.sh
         language: system
         files: ^(services|apps)/helm/.*/templates/.*\.(yaml|yml|tpl|txt)$
         pass_filenames: false
@@ -152,9 +152,9 @@ repos:
           Same binary and same default as the CI step; needs the Go toolchain
           (devbox, mise or CI all provide it).
         # `go -C` relocates the built program too, so --values is relative to
-        # .useful-scripts/gitopsctl, not the repo root. CI runs the same command
+        # .assets/scripts/gitopsctl, not the repo root. CI runs the same command
         # under working-directory.
-        entry: go -C .useful-scripts/gitopsctl run ./cmd/gitopsctl validate litellm-config --values ../../services/helm/openagent/values.yaml
+        entry: go -C .assets/scripts/gitopsctl run ./cmd/gitopsctl validate litellm-config --values ../../../services/helm/openagent/values.yaml
         language: system
         files: ^services/helm/openagent/values\.yaml$
         pass_filenames: false

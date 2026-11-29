@@ -6,7 +6,7 @@
 #              (all types except events, all namespaces, including cluster-scoped) whose
 #              names contain the keyword, and asks for confirmation before deletion.
 #              Handles resources with finalizers by removing them first.
-# Usage: ./.useful-scripts/k8s-delete-by-keyword.sh
+# Usage: ./.assets/scripts/k8s-delete-by-keyword.sh
 # ------------------------------------------------------------------
 
 set -e

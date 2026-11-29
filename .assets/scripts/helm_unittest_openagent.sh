@@ -1,9 +1,9 @@
 #!/usr/bin/env bash
-# OpenAgent helm-unittest runner. Usage: .useful-scripts/helm_unittest_openagent.sh [chart-path]
+# OpenAgent helm-unittest runner. Usage: .assets/scripts/helm_unittest_openagent.sh [chart-path]
 set -euo pipefail
 
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
-ROOT="$(cd "$SCRIPT_DIR/.." && pwd)"
+ROOT="$(git rev-parse --show-toplevel)"
 CHART="${1:-services/helm/openagent}"
 CHART_DIR="$ROOT/$CHART"
 

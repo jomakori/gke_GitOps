@@ -1,12 +1,12 @@
 #!/usr/bin/env bash
 # Check every Helm chart for unbalanced Go template blocks using the gitopsctl
 # binary (`gitopsctl chart templates`). Usage:
-#   .useful-scripts/check_template_balance.sh [chart_dir ...]
+#   .assets/scripts/check_template_balance.sh [chart_dir ...]
 # With no arguments every chart under services/helm and apps/helm is checked.
 set -euo pipefail
 
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
-ROOT="$(cd "$SCRIPT_DIR/.." && pwd)"
+ROOT="$(git rev-parse --show-toplevel)"
 
 # Machines without the Go toolchain skip (CI/devbox install it explicitly).
 if ! command -v go >/dev/null 2>&1; then
@@ -27,7 +27,7 @@ if [ -z "$charts" ]; then
   exit 0
 fi
 
-cd "$ROOT/.useful-scripts/gitopsctl"
+cd "$SCRIPT_DIR/gitopsctl"
 BIN="$(mktemp -d)/gitopsctl"
 go build -o "$BIN" ./cmd/gitopsctl
 

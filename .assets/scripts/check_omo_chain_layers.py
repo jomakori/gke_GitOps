@@ -13,7 +13,7 @@ layer, and fails on any pair of consecutive hops that land in the same layer.
 
 Deliberately dependency-free (stdlib only, no PyYAML): a gate that needs its own
 bootstrap gets skipped rather than fixed. It reads the YAML by indentation the
-same way `.useful-scripts/check_values_reachability.py` does.
+same way `.assets/scripts/check_values_reachability.py` does.
 """
 
 from __future__ import annotations
