@@ -11,6 +11,7 @@ import (
 
 	"gitopsctl/internal/boot"
 	"gitopsctl/internal/chart"
+	"gitopsctl/internal/check"
 	"gitopsctl/internal/litellm"
 	"gitopsctl/internal/mcp"
 )
@@ -36,6 +37,8 @@ func main() {
 		cmdChart(os.Args[2:])
 	case "validate":
 		cmdValidate(os.Args[2:])
+	case "check":
+		cmdCheck(os.Args[2:])
 	default:
 		usage()
 		os.Exit(2)
@@ -57,6 +60,20 @@ usage:
   gitopsctl validate litellm-config [--values PATH]
                                            check the openagent LiteLLM model list for per-model
                                            cache keys (default PATH=services/helm/openagent/values.yaml)
+  gitopsctl check duplicate-keys [PATH|--root DIR]...
+                                           fail on a mapping key repeated in one YAML block (default
+                                           roots: services/helm, apps; charts/ and templates/ skipped)
+  gitopsctl check values-reachability [CHART_DIR]...
+                                           fail on values.yaml keys no dependency or template reads
+                                           (default: every chart in the repo)
+  gitopsctl check omo-chain-layers [--values PATH]
+                                           fail on consecutive fallback hops in the same provider layer
+  gitopsctl check workload-policy [--strict] PATH...
+                                           resources/probes/PDB rules on rendered manifests (advisory
+                                           unless --strict; annotate gitops.maklab/policy-exempt)
+  gitopsctl check litellm-config --rendered FILE|- [--values PATH]
+                                           validate the rendered LiteLLM ConfigMap (duplicate model
+                                           names, bad params, dead port, fallbacks, router settings)
   gitopsctl mcp prewarm [--manifest PATH] [--parallel N]
                                            materialise npx/uvx package caches
   gitopsctl mcp verify [--manifest PATH] [--mode preflight|drift|validate] [--only NAME]...
@@ -238,6 +255,29 @@ func cmdChart(args []string) {
 }
 
 type multiFlag []string
+
+// cmdCheck routes the repo gates that used to be separate Python/bash scripts.
+func cmdCheck(args []string) {
+	if len(args) == 0 {
+		usage()
+		os.Exit(2)
+	}
+	switch args[0] {
+	case "duplicate-keys":
+		os.Exit(check.ExecuteDuplicateKeys(args[1:]))
+	case "values-reachability":
+		os.Exit(check.ExecuteValuesReachability(args[1:]))
+	case "omo-chain-layers":
+		os.Exit(check.ExecuteChains(args[1:]))
+	case "workload-policy":
+		os.Exit(check.ExecuteWorkloadPolicy(args[1:]))
+	case "litellm-config":
+		os.Exit(check.ExecuteLitellmConfig(args[1:]))
+	default:
+		usage()
+		os.Exit(2)
+	}
+}
 
 func cmdValidate(args []string) {
 	if len(args) == 0 {
