@@ -58,7 +58,7 @@ openkite:
       tag: v0.1.0
     production:
       # Released image; the openkite Release workflow rewrites this on every release.
-      tag: v1.2.0
+      tag: v1.3.0
   service:
     # Container port: the Service is 80 and routes here.
     port: 8080
