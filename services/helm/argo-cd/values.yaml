@@ -39,7 +39,7 @@ argo-cd:
       # Secure mode: argocd-server terminates TLS itself (self-signed cert unless a
       # argocd-server-tls Secret exists) and 307-redirects plain HTTP to HTTPS. The
       # Istio VirtualService must therefore target port 443 and originate TLS — see
-      # docs/argocd-self-manage.md. Was `true` in the Terraform install.
+      # .assets/docs/argocd-self-manage.md. Was `true` in the Terraform install.
       server.insecure: false
     cm:
       create: true

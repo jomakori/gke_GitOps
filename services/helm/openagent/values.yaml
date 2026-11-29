@@ -746,7 +746,7 @@ hermes-agent:
             # outage kills every claude-* hop at once, and the Go plan's weekly
             # cap 429s every Go model at once, so `sonnet -> haiku` or
             # `go -> mimo` only burns a round-trip. Enforced by
-            # scripts/check_omo_chain_layers.py (pre-commit + CI); the layer
+            # .assets/scripts/check_omo_chain_layers.py (pre-commit + CI); the layer
             # table lives there.
             #
             # TARGET LADDER: claude-proxy -> opencode-go -> deepseek-direct,

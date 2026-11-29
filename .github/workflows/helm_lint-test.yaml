@@ -243,7 +243,7 @@ jobs:
         # instead of being re-derived by review. Repo-wide static check (~0.1s),
         # unconditional like the two gates above; layer table lives in the
         # script. Dependency-free by design (stdlib only, no PyYAML).
-        run: python3 scripts/check_omo_chain_layers.py
+        run: python3 .assets/scripts/check_omo_chain_layers.py
 
       - name: Workload policy (resources / probes / PDB) — ADVISORY
         # What no other gate here can see: a container with no requests/limits, no

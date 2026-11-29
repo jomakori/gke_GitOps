@@ -77,7 +77,7 @@ services:
       - CreateNamespace=true
       - ServerSideApply=true
 
-  # ArgoCD managing itself (docs/argocd-self-manage.md). Enable only alongside
+  # ArgoCD managing itself (.assets/docs/argocd-self-manage.md). Enable only alongside
   # coordinated Terraform cutover: `terraform state rm helm_release.argocd` in
   # devops_Terraform (never destroy), keep root apps/webhook in TF.
   # Deliberately conservative:

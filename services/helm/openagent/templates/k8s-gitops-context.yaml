@@ -745,7 +745,7 @@ data:
     > layers — claude-proxy (one Max subscription), opencode-go (one weekly plan
     > cap), deepseek-direct, kilo. Same key/quota/proxy is not a fallback: a Claude
     > outage kills `sonnet -> haiku` together, and the Go cap 429s `go -> mimo`
-    > together. Enforced by `scripts/check_omo_chain_layers.py` (pre-commit + CI).
+    > together. Enforced by `.assets/scripts/check_omo_chain_layers.py` (pre-commit + CI).
 
     | OMO Agent | Role | Primary | Fallback chain |
     |-------|------|-------|----------|

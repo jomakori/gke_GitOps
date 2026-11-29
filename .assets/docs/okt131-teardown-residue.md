@@ -443,7 +443,7 @@ the file as committed at `main:2026-09-27`.
 
 ## Recommended follow-ups (out of scope for this PR)
 
-These do not belong in `docs/okt131-teardown-residue.md` for this repo, so the
+These do not belong in `.assets/docs/okt131-teardown-residue.md` for this repo, so the
 links live here:
 
 - In `jomakori/openkite`, schedule `prune-pr-image.sh --sweep` weekly. Today
