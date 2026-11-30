@@ -60,9 +60,6 @@ usage:
   gitopsctl validate litellm-config [--values PATH]
                                            check the openagent LiteLLM model list for per-model
                                            cache keys (default PATH=services/helm/openagent/values.yaml)
-  gitopsctl check duplicate-keys [PATH|--root DIR]...
-                                           fail on a mapping key repeated in one YAML block (default
-                                           roots: services/helm, apps; charts/ and templates/ skipped)
   gitopsctl check values-reachability [CHART_DIR]...
                                            fail on values.yaml keys no dependency or template reads
                                            (default: every chart in the repo)
@@ -263,8 +260,6 @@ func cmdCheck(args []string) {
 		os.Exit(2)
 	}
 	switch args[0] {
-	case "duplicate-keys":
-		os.Exit(check.ExecuteDuplicateKeys(args[1:]))
 	case "values-reachability":
 		os.Exit(check.ExecuteValuesReachability(args[1:]))
 	case "omo-chain-layers":
