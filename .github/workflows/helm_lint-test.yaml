@@ -378,7 +378,6 @@ jobs:
             cv=()
             if [ -f "$d/.ci-values.yaml" ]; then cv=(-f "$d/.ci-values.yaml"); fi
             helm dependency update "$d" > /dev/null 2>&1
-            .assets/scripts/patch_hermes_schema.sh "$d" > /dev/null
             helm template "$d" --skip-schema-validation --validate=false "${cv[@]}" > /tmp/rendered.yaml
             # -ignore-missing-schemas: skip CRDs (ExternalSecret, SGCluster,
             # VirtualService, etc.) — their schemas aren't in kubeconform's
@@ -459,7 +458,6 @@ jobs:
             cv=()
             if [ -f "$d/.ci-values.yaml" ]; then cv=(-f "$d/.ci-values.yaml"); fi
             helm dependency update "$d" > /dev/null 2>&1
-            .assets/scripts/patch_hermes_schema.sh "$d" > /dev/null
             helm template "$d" --skip-schema-validation --validate=false "${cv[@]}" > /tmp/rendered.yaml
             .assets/scripts/check_selectors.sh /tmp/rendered.yaml
           done

@@ -83,15 +83,12 @@ for dir in "${helm_dirs[@]}"; do
       echo -e "${RED}  ✗ helm dependency update failed${RESET}"
       exit 1
     }
-    # hermes-agent schema rejects Helm's injected `global` key; patch the
-    # fresh tgz so helm lint passes for real (no-op for other charts).
-    .assets/scripts/patch_hermes_schema.sh "$dir" >/dev/null
   fi
 
   # Helm lint (schema + YAML validation; may fail for umbrella charts
   # with strict subchart schemas — that's expected, template test catches it)
   echo "  → helm lint"
-  helm lint "$dir" "${extra_values[@]}" --quiet 2>&1 || {
+  helm lint "$dir" --skip-schema-validation "${extra_values[@]}" --quiet 2>&1 || {
     echo -e "  ⚠ helm lint warnings (expected for umbrella charts with strict subchart schemas)"
   }
 

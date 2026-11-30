@@ -24,8 +24,8 @@ rm -rf charts/litellm-helm charts/hermes-agent
 
 helm dependency update . >/dev/null
 
-# Add `global` to the fetched hermes-agent values schema (idempotent) so the
-# schema-validating unittest run does not reject Helm's injected global key.
-"$SCRIPT_DIR/patch_hermes_schema.sh" . >/dev/null
-
-helm unittest .
+# --skip-schema-validation: the fetched hermes-agent values schema is strict
+# (root additionalProperties: false, no `global`) and would reject the key Helm
+# injects during parent-value coalescing. helm >= 3.16 exposes the flag, so no
+# tgz patching is needed.
+helm unittest . --skip-schema-validation
