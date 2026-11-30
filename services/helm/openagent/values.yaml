@@ -27,7 +27,7 @@ tools:
     repository: ghcr.io/jomakori/gitopsctl
     # Published commit sha of the gitopsctl image (bare sha, no `sha-`
     # prefix). `latest` must never be used with IfNotPresent.
-    tag: 299d909569fe18ff877e366da3b059c52392fc7b
+    tag: 647f39ca81b971795e6221d3bf0218f38aac7ce1
     pullPolicy: IfNotPresent
 
 # Headroom is disabled: as a LiteLLM default-on pre_call guardrail it compressed every
@@ -1525,7 +1525,7 @@ hermes-agent:
     # Subchart values cannot be templated, so this image is a literal copy of
     # tools.image above — bump both together.
     - name: install-gitopsctl
-      image: ghcr.io/jomakori/gitopsctl:299d909569fe18ff877e366da3b059c52392fc7b
+      image: ghcr.io/jomakori/gitopsctl:647f39ca81b971795e6221d3bf0218f38aac7ce1
       imagePullPolicy: IfNotPresent
       args: ["install", "/opt/tools/gitopsctl"]
       securityContext:
