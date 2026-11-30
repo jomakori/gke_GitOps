@@ -80,8 +80,9 @@ repos:
           byte-perfect, helm lint, kubeconform, helm-unittest (unless a suite
           pins the exact list) and the ArgoCD sync all stay green, and the
           defect only shows up as a turn that dies after hop 1. The layer
-          table lives in .assets/scripts/check_omo_chain_layers.py, in one place.
-        entry: python3 .assets/scripts/check_omo_chain_layers.py
+          table lives in .assets/scripts/gitopsctl/internal/check/chains.go,
+          in one place.
+        entry: .assets/scripts/gitopsctl.sh check omo-chain-layers
         language: system
         files: ^services/helm/openagent/values\.yaml$
         pass_filenames: false
@@ -106,7 +107,7 @@ repos:
           dependency's name/alias (to be routed to that subchart) or in a
           template's `.Values.<key>` (to be consumed by this chart). Never
           under a spelling that is neither.
-        entry: .assets/scripts/check_values_reachability.py
+        entry: .assets/scripts/gitopsctl.sh check values-reachability
         language: system
         files: ^services/helm/.*/(values\.yaml|Chart\.yaml)$
         pass_filenames: false
