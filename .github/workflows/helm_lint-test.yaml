@@ -230,8 +230,15 @@ jobs:
         # db endpoint, migrationJob) and nothing in CI noticed. Unlike the workload
         # policy gate this one is STRICT from day one -- a duplicate key is never
         # intentional, so there is no backlog to grandfather.
-        working-directory: .assets/scripts/gitopsctl
-        run: go run ./cmd/gitopsctl check duplicate-keys
+        #
+        # yamllint's key-duplicates rule is this check: same positions, same
+        # non-zero exit, and it already ships pinned in .pre-commit-config.yaml
+        # (v1.37.1), so the bespoke implementation was deleted rather than
+        # maintained. --no-warnings keeps the run honest: style warnings are a
+        # backlog that predates this step, errors are not.
+        run: |
+          python3 -m pip install --quiet --disable-pip-version-check "yamllint==1.37.1"
+          yamllint --no-warnings -c .yamllint .
 
       - name: OMO chain layer invariant (no same-layer fallback hops)
         # A chain where two consecutive hops share a provider layer renders

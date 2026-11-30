@@ -17,41 +17,6 @@ func write(t *testing.T, path, body string) {
 	}
 }
 
-func TestFindDuplicateKeys(t *testing.T) {
-	body := `a: 1
-b:
-  c: 2
-  c: 3
-list:
-  - x: 1
-  - x: 2
-script: |
-  dup: 1
-  dup: 2
----
-second: doc
-second: doc
-`
-	path := filepath.Join(t.TempDir(), "values.yaml")
-	write(t, path, body)
-
-	findings, err := FindDuplicateKeys(path)
-	if err != nil {
-		t.Fatal(err)
-	}
-	// b.c repeats, and `second` repeats in the second document. List items and
-	// block-scalar bodies are not mappings and must not be reported.
-	if len(findings) != 2 {
-		t.Fatalf("want 2 findings, got %d: %+v", len(findings), findings)
-	}
-	if findings[0].key != "c" || findings[0].firstLine != 3 {
-		t.Errorf("first finding = %+v, want key c defined at line 3", findings[0])
-	}
-	if findings[1].key != "second" {
-		t.Errorf("second finding = %+v, want key second", findings[1])
-	}
-}
-
 func TestCheckChart(t *testing.T) {
 	root := t.TempDir()
 	write(t, filepath.Join(root, ".pre-commit-config.yaml"), "repos: []\n")

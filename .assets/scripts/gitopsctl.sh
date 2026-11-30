@@ -2,7 +2,6 @@
 # Single entry point for the gates implemented in the gitopsctl binary, so hooks
 # and CI stop each inventing their own way to build and invoke it.
 #
-#   .assets/scripts/gitopsctl.sh check duplicate-keys
 #   .assets/scripts/gitopsctl.sh check workload-policy --strict /tmp/rendered
 #
 # The binary is built once per invocation and then run from the CALLER's working
