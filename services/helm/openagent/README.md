@@ -206,7 +206,7 @@ go run ./.assets/scripts/gitopsctl/cmd/gitopsctl mcp verify \
 - **The CronJob starts a second copy of each server.** Servers that hold exclusive local resources (browser profiles, file locks) can conflict with the gateway's live instance.
 - **Public HTTP servers are third-party and can change or rate-limit.** Drift is reported, never auto-fixed; the declared `tools.include` lists for `skiplagged`/`kiwi`/`ferryhopper` are the surface observed when they were pinned into the manifest.
 - **Only enabled servers are handshaked.** Parked servers are still checked statically (pin, policy, presence) but are not connected to.
-- **helm-unittest needs the patched hermes-agent schema.** The fetched `hermes-agent` chart's `values.schema.json` sets root `additionalProperties: false` and has no `global` property, so any schema-validating tool rejects Helm's injected `global` key. `.assets/scripts/patch_hermes_schema.sh` edits the fetched tgz in place (idempotent, version-agnostic: adds `properties.global`) and is wired into `ct_check.sh`, the pre-commit render/kubeconform + helm-unittest hooks, and CI. `helm lint` and `helm unittest` on this umbrella require it; plain `helm template` renders do not.
+- **Strict upstream subchart schemas.** The fetched `hermes-agent` chart's `values.schema.json` sets root `additionalProperties: false` and has no `global` property, so schema-validating tools reject the key Helm injects during parent-value coalescing. Every schema-validating call site therefore passes `--skip-schema-validation` (`helm lint`, `helm template`, `helm unittest`; helm ≥ 3.16). Fetch nothing, patch nothing.
 
 ## Values
 

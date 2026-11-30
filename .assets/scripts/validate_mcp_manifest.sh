@@ -16,7 +16,6 @@ CHART="$ROOT/services/helm/openagent"
 cd "$CHART"
 
 helm dependency update . >/dev/null
-"$SCRIPT_DIR/patch_hermes_schema.sh" . >/dev/null
 
 helm template . --skip-schema-validation --validate=false > /tmp/openagent-rendered.yaml
 yq '. | select(.kind=="ConfigMap" and .metadata.name=="openagent-mcp-manifest") | .data."mcp-manifest"' /tmp/openagent-rendered.yaml > /tmp/mcp-manifest.json
