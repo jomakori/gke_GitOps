@@ -166,7 +166,7 @@ The `k8s-gitops-context` skill body is owned here, in `templates/k8s-gitops-cont
 Regenerate the local copy from the gitops source:
 
 ```bash
-./.useful-scripts/render_local_skill.sh
+./.assets/scripts/render_local_skill.sh
 ```
 
 The script runs `helm template --set runtimeMode=local`, extracts `data.k8s-gitops-context.md`, prepends the opencode frontmatter, and writes `~/.config/opencode/skills/k8s-gitops-context/SKILL.md`. It enforces a sanity check (local paths present, cluster-only GitHub MCP content absent) and fails loudly on render errors.
@@ -181,7 +181,7 @@ The skill body is Helm-templated — it carries `runtimeMode` conditionals aroun
 
 | Layer | What it does | Run by |
 |-------|--------------|--------|
-| **Static lint** — `gitopsctl mcp verify --mode validate` | No unpinned/`@latest` stdio package; every server has `connect_timeout`; every stdio server has `idle_timeout_seconds` + `max_lifetime_seconds`; every enabled server declares `resources`/`prompts` and a non-empty `tools.include`; parked servers stay present as `enabled: false`. | CI (`.github/workflows/helm_lint-test.yaml`) and the `mcp-manifest-validate` pre-commit hook via `.useful-scripts/validate_mcp_manifest.sh`. |
+| **Static lint** — `gitopsctl mcp verify --mode validate` | No unpinned/`@latest` stdio package; every server has `connect_timeout`; every stdio server has `idle_timeout_seconds` + `max_lifetime_seconds`; every enabled server declares `resources`/`prompts` and a non-empty `tools.include`; parked servers stay present as `enabled: false`. | CI (`.github/workflows/helm_lint-test.yaml`) and the `mcp-manifest-validate` pre-commit hook via `.assets/scripts/validate_mcp_manifest.sh`. |
 | **Preflight Job** — `templates/hooks.yaml` | For every **enabled** server it does a real JSON-RPC `initialize` + `tools/list` (stdio or Streamable HTTP), asserts every declared `tools.include` tool is present, and fails loudly with the server's own stderr on failure. Gated by `mcpVerification.preflight.enabled`. | Helm/ArgoCD **PostSync** hook Job (after the PVC + boot toolchain exist). |
 | **Drift CronJob** — `templates/hooks.yaml` | Same handshake on `mcpVerification.cronjob.schedule` (default every 15 min); quiet when the live surface matches, prints + exits non-zero on drift. Gated by `mcpVerification.cronjob.enabled`. | In-cluster `CronJob`. |
 
@@ -190,9 +190,9 @@ The server definitions are rendered once into the `openagent-mcp-manifest` Confi
 Run the pieces locally:
 
 ```bash
-.useful-scripts/validate_mcp_manifest.sh
-# handshake the enabled servers (built from .useful-scripts/gitopsctl, same binary the cluster jobs run):
-go run ./.useful-scripts/gitopsctl/cmd/gitopsctl mcp verify \
+.assets/scripts/validate_mcp_manifest.sh
+# handshake the enabled servers (built from .assets/scripts/gitopsctl, same binary the cluster jobs run):
+go run ./.assets/scripts/gitopsctl/cmd/gitopsctl mcp verify \
   --manifest <(helm template openagent services/helm/openagent --skip-schema-validation | yq 'select(.kind=="ConfigMap" and .metadata.name=="openagent-mcp-manifest" ).data."mcp-manifest"') \
   --mode preflight
 ```
@@ -206,7 +206,7 @@ go run ./.useful-scripts/gitopsctl/cmd/gitopsctl mcp verify \
 - **The CronJob starts a second copy of each server.** Servers that hold exclusive local resources (browser profiles, file locks) can conflict with the gateway's live instance.
 - **Public HTTP servers are third-party and can change or rate-limit.** Drift is reported, never auto-fixed; the declared `tools.include` lists for `skiplagged`/`kiwi`/`ferryhopper` are the surface observed when they were pinned into the manifest.
 - **Only enabled servers are handshaked.** Parked servers are still checked statically (pin, policy, presence) but are not connected to.
-- **helm-unittest needs the patched hermes-agent schema.** The fetched `hermes-agent` chart's `values.schema.json` sets root `additionalProperties: false` and has no `global` property, so any schema-validating tool rejects Helm's injected `global` key. `.useful-scripts/patch_hermes_schema.sh` edits the fetched tgz in place (idempotent, version-agnostic: adds `properties.global`) and is wired into `ct_check.sh`, the pre-commit render/kubeconform + helm-unittest hooks, and CI. `helm lint` and `helm unittest` on this umbrella require it; plain `helm template` renders do not.
+- **helm-unittest needs the patched hermes-agent schema.** The fetched `hermes-agent` chart's `values.schema.json` sets root `additionalProperties: false` and has no `global` property, so any schema-validating tool rejects Helm's injected `global` key. `.assets/scripts/patch_hermes_schema.sh` edits the fetched tgz in place (idempotent, version-agnostic: adds `properties.global`) and is wired into `ct_check.sh`, the pre-commit render/kubeconform + helm-unittest hooks, and CI. `helm lint` and `helm unittest` on this umbrella require it; plain `helm template` renders do not.
 
 ## Values
 

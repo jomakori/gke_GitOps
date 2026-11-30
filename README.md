@@ -39,8 +39,12 @@ Terraform provisions the cluster and bootstraps ArgoCD; **everything after that 
 .
 ├── services/        ← third-party software we host (charts + the registry)
 ├── apps/            ← first-party workloads we build or test (charts + the registry)
-├── .assets/images/  ← images we build for the cluster
-├── .useful-scripts/ ← validation, rendering and cluster helpers
+├── .assets/         ← everything that is not a cluster manifest
+│   ├── docs/        ← design notes, cutover guides, teardown inventories
+│   ├── scripts/     ← repo checks, render/runtime helpers, gitopsctl Go CLI
+│   ├── splash/      ← staging splash Cloudflare Worker (wrangler.toml)
+│   ├── images/      ← images we build for the cluster
+│   └── readme/      ← README artwork
 ├── .github/workflows/ ← CI: chart lint/test, image builds
 ├── ct_check.sh      ← chart lint/dry-run entrypoint
 ├── renovate.json    ← dependency updates
@@ -53,8 +57,8 @@ Terraform provisions the cluster and bootstraps ArgoCD; **everything after that 
 
 ```bash
 ./ct_check.sh --dir services/helm/<chart>          # lint + template + dry-run, the way CI does it
-.useful-scripts/helm_render_and_kubeconform.sh     # render + schema validation
-.useful-scripts/validate_mcp_manifest.sh           # chart policies that must not regress
+.assets/scripts/helm_render_and_kubeconform.sh     # render + schema validation
+.assets/scripts/validate_mcp_manifest.sh           # chart policies that must not regress
 pre-commit install && pre-commit run --all-files   # the hooks CI also runs
 ```
 

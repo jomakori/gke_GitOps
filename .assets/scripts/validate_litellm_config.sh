@@ -4,8 +4,8 @@
 # the LiteLLM ConfigMap structure for common failure patterns.
 #
 # Usage:
-#   .useful-scripts/validate_litellm_config.sh
-#   .useful-scripts/validate_litellm_config.sh --values custom-values.yaml
+#   .assets/scripts/validate_litellm_config.sh
+#   .assets/scripts/validate_litellm_config.sh --values custom-values.yaml
 #
 # Validates:
 #   1. No duplicate model_name entries in model_list

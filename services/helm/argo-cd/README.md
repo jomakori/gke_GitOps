@@ -15,7 +15,7 @@ A thin wrapper around the official [argo-cd Helm chart](https://github.com/argop
 
 ### Self-management
 
-This chart is deployed by the `argoCd` registry entry in `services/argocd-appset/values.yaml` — ArgoCD syncing its own release. The entry ships **disabled**; see [`docs/argocd-self-manage.md`](../../../docs/argocd-self-manage.md) for the cutover order and the guard rails (no finalizer, no prune, `selfHeal` off until verified).
+This chart is deployed by the `argoCd` registry entry in `services/argocd-appset/values.yaml` — ArgoCD syncing its own release. The entry ships **disabled**; see [`.assets/docs/argocd-self-manage.md`](../../../.assets/docs/argocd-self-manage.md) for the cutover order and the guard rails (no finalizer, no prune, `selfHeal` off until verified).
 
 ### Do not rename
 

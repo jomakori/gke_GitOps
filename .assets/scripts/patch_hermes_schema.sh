@@ -55,7 +55,7 @@ if "global" in props:
 # config surface) stays intact.
 props["global"] = {
     "type": "object",
-    "description": "Injected by Helm during parent-value coalescing; upstream schema omits it. Added by .useful-scripts/patch_hermes_schema.sh.",
+    "description": "Injected by Helm during parent-value coalescing; upstream schema omits it. Added by .assets/scripts/patch_hermes_schema.sh.",
 }
 with open(path, "w") as fh:
     json.dump(schema, fh, indent=2)

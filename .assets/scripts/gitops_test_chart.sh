@@ -3,7 +3,7 @@
 # Purpose: Used for linting, testing, installing, and uninstalling helm charts locally
 
 # Usage:
-# $ ./.useful-scripts/gitops_test_chart.sh <path-to-helm-chart> # MacOS/Linux only
+# $ ./.assets/scripts/gitops_test_chart.sh <path-to-helm-chart> # MacOS/Linux only
 ## Note: Helm Charts are hosted in:
 ## - apps/helm/<app-name>
 ## - services/helm/<service-name>

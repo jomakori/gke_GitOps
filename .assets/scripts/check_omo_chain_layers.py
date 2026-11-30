@@ -13,7 +13,7 @@ layer, and fails on any pair of consecutive hops that land in the same layer.
 
 Deliberately dependency-free (stdlib only, no PyYAML): a gate that needs its own
 bootstrap gets skipped rather than fixed. It reads the YAML by indentation the
-same way `.useful-scripts/check_values_reachability.py` does.
+same way `.assets/scripts/check_values_reachability.py` does.
 """
 
 from __future__ import annotations
@@ -123,7 +123,13 @@ def find_violations(
 
 
 def main(argv: list[str] | None = None) -> int:
-    repo_root = Path(__file__).resolve().parents[1]
+    # Resolve repo root by marker so a move cannot break the default path.
+    repo_root = Path(__file__).resolve().parent
+    while not (repo_root / '.pre-commit-config.yaml').is_file():
+        if repo_root.parent == repo_root:
+            print('FAIL: repo root (.pre-commit-config.yaml) not found', file=sys.stderr)
+            return 2
+        repo_root = repo_root.parent
     parser = argparse.ArgumentParser(
         description="Fail when consecutive OMO chain hops share a provider layer."
     )
