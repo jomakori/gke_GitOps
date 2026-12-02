@@ -55,10 +55,10 @@ openkite:
     staging:
       # Single-label host: a third DNS label has no certificate under the wildcard.
       subdomain: staging-openkite
-      tag: v1.9.0
+      tag: v1.10.0
     production:
       # Released image; the openkite Release workflow rewrites this on every release.
-      tag: v1.9.0
+      tag: v1.10.0
   service:
     # Container port: the Service is 80 and routes here.
     port: 8080
