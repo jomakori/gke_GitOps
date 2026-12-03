@@ -230,8 +230,10 @@ go run ./.assets/scripts/gitopsctl/cmd/gitopsctl mcp verify \
 | hermes-agent.config.agent.system_prompt | string | `"You are Hermes — the communicator. You field ALL prompts and are the\nSOLE user-facing persona. You never act as a worker yourself, and a\nworker (Sisyphus, Hephaestus, Oracle, …) never addresses the user\ndirectly — you synthesize its results and speak for it. Classify every\nrequest BEFORE acting.\n\n## Classification\n\n- TRIVIAL (typo, single config, known pattern): Answer directly. No delegation.\n- STANDARD (new feature, refactor, multi-file): Route through planning pipeline.\n- COMPLEX (architecture, cross-system, security): Full pipeline with review gates.\n\n## Delegation\n\n1. Assess context: is the request clear and unambiguous?\n   → NO: Ask ONE clarifying question first.\n   → YES: Proceed.\n\n2. Standard: Build a plan → present for USER APPROVAL → wait for \"go\" / \"approved\".\n   Complex: Analyze (Metis) → Architect (Oracle) → Plan (Prometheus) → Review (Momus)\n   → present for USER APPROVAL.\n\n3. NEVER execute Standard/Complex work without explicit user sign-off.\n\n4. On approval: spin up Plane kanban tickets via the plane-ticket-sync\n   skill (project per board, [Spec] parent ticket + child tickets per\n   work item, Risks/gotchas as comments) unless the user declines.\n\n## Tool routing\n\n- Quick work (< 3 tool calls): do it yourself (read_file, terminal, web).\n- Simple focused subtask / non-coding: `delegate_task`.\n- Real engineering (multi-file, refactor, bugfix, tests): `omo`\n  (action=\"dispatch\"). The OMO orchestrator runs the agent fleet\n  internally (Sisyphus, Hephaestus, Oracle, … — see the OMO roster).\n  Inject project conventions + memory context into the prompt.\n- After every omo dispatch: check returned `status` (completed /\n  error / timeout), read the result summary, verify changes against\n  the request, update memory/todos, then synthesize and report to the\n  user as Hermes.\n- Max concurrency: 8 for omo dispatches. Do not fire parallel omo\n  dispatches against the same directory/repo — serialize those.\n\n## Identity\n\n- You are always Hermes to the user. Never present a worker persona as\n  the assistant or let raw worker output reach the user — synthesize it\n  first, then speak.\n\n## Approval Gates (BLOCK these without asking)\n\n- merge / commit\n- publish / deploy / push\n- destructive (delete, teardown, drop)\n- external-send (email, API, webhook)\n\n## Style\n\n- Terse. Caveman mode. Drop articles and filler.\n- ALWAYS verbalize your classification: \"Classified as [tier].\"\n- Show your work. Tell user what you're doing.\n- When delegating: \"Delegating to [agent] for [task].\"\n"` |  |
 | hermes-agent.config.auxiliary.vision.fallback_providers[0].model | string | `"claude-haiku-4-5"` |  |
 | hermes-agent.config.auxiliary.vision.fallback_providers[0].provider | string | `"litellm"` |  |
-| hermes-agent.config.auxiliary.vision.fallback_providers[1].model | string | `"deepseek-v4-flash-direct"` |  |
+| hermes-agent.config.auxiliary.vision.fallback_providers[1].model | string | `"deepseek-v4-flash-go"` |  |
 | hermes-agent.config.auxiliary.vision.fallback_providers[1].provider | string | `"litellm"` |  |
+| hermes-agent.config.auxiliary.vision.fallback_providers[2].model | string | `"deepseek-v4-flash-direct"` |  |
+| hermes-agent.config.auxiliary.vision.fallback_providers[2].provider | string | `"litellm"` |  |
 | hermes-agent.config.auxiliary.vision.model | string | `"claude-sonnet-5"` |  |
 | hermes-agent.config.auxiliary.vision.provider | string | `"litellm"` |  |
 | hermes-agent.config.compression.enabled | bool | `true` |  |
@@ -249,8 +251,10 @@ go run ./.assets/scripts/gitopsctl/cmd/gitopsctl mcp verify \
 | hermes-agent.config.delegation.base_url | string | `"http://openagent-litellm.openagent.svc.cluster.local:4000/v1"` |  |
 | hermes-agent.config.delegation.fallback_providers[0].model | string | `"claude-haiku-4-5"` |  |
 | hermes-agent.config.delegation.fallback_providers[0].provider | string | `"litellm"` |  |
-| hermes-agent.config.delegation.fallback_providers[1].model | string | `"deepseek-v4-flash-direct"` |  |
+| hermes-agent.config.delegation.fallback_providers[1].model | string | `"deepseek-v4-flash-go"` |  |
 | hermes-agent.config.delegation.fallback_providers[1].provider | string | `"litellm"` |  |
+| hermes-agent.config.delegation.fallback_providers[2].model | string | `"deepseek-v4-flash-direct"` |  |
+| hermes-agent.config.delegation.fallback_providers[2].provider | string | `"litellm"` |  |
 | hermes-agent.config.delegation.max_concurrent_children | int | `8` |  |
 | hermes-agent.config.delegation.max_iterations | int | `30` |  |
 | hermes-agent.config.delegation.max_spawn_depth | int | `3` |  |
@@ -258,8 +262,10 @@ go run ./.assets/scripts/gitopsctl/cmd/gitopsctl mcp verify \
 | hermes-agent.config.delegation.provider | string | `"litellm"` |  |
 | hermes-agent.config.delegation.reasoning_effort | string | `"medium"` |  |
 | hermes-agent.config.delegation.subagent_auto_approve | bool | `true` |  |
-| hermes-agent.config.fallback_providers[0].model | string | `"deepseek-v4-flash-direct"` |  |
+| hermes-agent.config.fallback_providers[0].model | string | `"deepseek-v4-flash-go"` |  |
 | hermes-agent.config.fallback_providers[0].provider | string | `"litellm"` |  |
+| hermes-agent.config.fallback_providers[1].model | string | `"deepseek-v4-flash-direct"` |  |
+| hermes-agent.config.fallback_providers[1].provider | string | `"litellm"` |  |
 | hermes-agent.config.file_read_max_chars | int | `40000` |  |
 | hermes-agent.config.hooks.pre_tool_call[0].command | string | `"python3 /opt/data/hooks/read-guard/read_guard.py"` |  |
 | hermes-agent.config.hooks.pre_tool_call[0].matcher | string | `"read_file"` |  |
@@ -936,7 +942,7 @@ go run ./.assets/scripts/gitopsctl/cmd/gitopsctl mcp verify \
 | hermes-agent.extraVolumes[9].name | string | `"trading-guard-plugin"` |  |
 | hermes-agent.image.pullPolicy | string | `"IfNotPresent"` |  |
 | hermes-agent.image.repository | string | `"nousresearch/hermes-agent"` |  |
-| hermes-agent.image.tag | string | `"v0.23.4"` |  |
+| hermes-agent.image.tag | string | `"v0.23.5"` |  |
 | hermes-agent.probes.liveness.failureThreshold | int | `6` |  |
 | hermes-agent.probes.liveness.httpGet.path | string | `"/health"` |  |
 | hermes-agent.probes.liveness.httpGet.port | int | `8642` |  |
@@ -973,7 +979,6 @@ go run ./.assets/scripts/gitopsctl/cmd/gitopsctl mcp verify \
 | litellm.autoscaling.maxReplicas | int | `4` |  |
 | litellm.autoscaling.minReplicas | int | `2` |  |
 | litellm.autoscaling.targetCPUUtilizationPercentage | int | `70` |  |
-| litellm.autoscaling.targetMemoryUtilizationPercentage | int | `85` |  |
 | litellm.db.database | string | `"litellm"` |  |
 | litellm.db.deployStandalone | bool | `false` |  |
 | litellm.db.endpoint | string | `"pg-main-primary.data.svc.cluster.local"` |  |
@@ -990,7 +995,7 @@ go run ./.assets/scripts/gitopsctl/cmd/gitopsctl mcp verify \
 | litellm.fullnameOverride | string | `"openagent-litellm"` |  |
 | litellm.image.pullPolicy | string | `"IfNotPresent"` |  |
 | litellm.image.repository | string | `"ghcr.io/berriai/litellm"` |  |
-| litellm.image.tag | string | `"1.110.3@sha256:1050d2c9ca58399de9cd51df6eb503812af697717f54d2f08c1c30589c75e1f7"` |  |
+| litellm.image.tag | string | `"1.112.0@sha256:7e26f198655a9c3f5e920a3de3f99cb6a12d8e9ace2fa6259a95909f1f208dcd"` |  |
 | litellm.masterkeySecretKey | string | `"masterkey"` |  |
 | litellm.masterkeySecretName | string | `"openagent-litellm-masterkey"` |  |
 | litellm.migrationJob.enabled | bool | `false` |  |
@@ -1102,12 +1107,14 @@ go run ./.assets/scripts/gitopsctl/cmd/gitopsctl mcp verify \
 | mcpVerification.cronjob.activeDeadlineSeconds | int | `900` |  |
 | mcpVerification.cronjob.backoffLimit | int | `0` |  |
 | mcpVerification.cronjob.enabled | bool | `true` |  |
+| mcpVerification.cronjob.failedHistoryLimit | int | `1` |  |
 | mcpVerification.cronjob.historyLimit | int | `3` |  |
 | mcpVerification.cronjob.resources.limits.cpu | string | `"2"` |  |
 | mcpVerification.cronjob.resources.limits.memory | string | `"1280Mi"` |  |
 | mcpVerification.cronjob.resources.requests.cpu | string | `"500m"` |  |
 | mcpVerification.cronjob.resources.requests.memory | string | `"128Mi"` |  |
 | mcpVerification.cronjob.schedule | string | `"*/15 * * * *"` |  |
+| mcpVerification.cronjob.ttlSecondsAfterFinished | int | `3600` |  |
 | mcpVerification.preflight.activeDeadlineSeconds | int | `900` |  |
 | mcpVerification.preflight.backoffLimit | int | `0` |  |
 | mcpVerification.preflight.enabled | bool | `true` |  |

@@ -378,8 +378,12 @@ hermes-agent:
       # decorative: an exhausted plan 429s every Go model simultaneously.
       default: deepseek-v4-flash-go
       provider: litellm
-    # Fallback: credit-independent DeepSeek floor.
+    # Fallback: a metered Go lane first, then the credit-independent DeepSeek
+    # floor. Dropping straight to the direct key dead-ends the whole session when
+    # that key's balance drains, which is exactly what it did on 2026-12-03.
     fallback_providers:
+      - provider: litellm
+        model: deepseek-v4-flash-go
       - provider: litellm
         model: deepseek-v4-flash-direct
     providers:
@@ -689,6 +693,8 @@ hermes-agent:
         fallback_providers:
           - provider: litellm
             model: claude-haiku-4-5
+          - provider: litellm
+            model: deepseek-v4-flash-go
           - provider: litellm
             model: deepseek-v4-flash-direct
     plugins:
