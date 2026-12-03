@@ -726,9 +726,12 @@ data:
     > 429/5xx under throttling — 3 attempts, 30s cooldown, restore primary).
     > LiteLLM router_settings is PLAIN ACCESS (`disable_cooldowns: true`,
     > `num_retries: 0`): cooldowns there would fight OMO's own fallback. Hermes
-    > rides the top-level `fallback_providers`; delegated children carry two
-    > backups (`delegation.fallback_providers: [deepseek-v4-flash-direct,
-    > claude-haiku-5-5]`). Model ids are LiteLLM aliases.
+    > rides the top-level `fallback_providers`; delegated children carry three
+    > hops (`delegation.fallback_providers: [claude-haiku-4-5,
+    > deepseek-v4-flash-go, deepseek-v4-flash-direct]`). The Go lane sits before
+    > the direct key: every worker chain terminates at direct, so a drained
+    > direct balance would otherwise dead-end the whole walk. Model ids are
+    > LiteLLM aliases.
     >
     > **ORDERING**: cheapest live headroom first — local Qwen3.6 leads the read-only volume lanes (explore/librarian/quick), Claude leads reasoning and vision, DeepSeek-direct carries the rest and all delegation fan-out.
     >

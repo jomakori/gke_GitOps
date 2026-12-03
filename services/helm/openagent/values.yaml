@@ -655,10 +655,15 @@ hermes-agent:
       # only implied.
       max_concurrent_children: 8
       # Keep delegation's fallback chain aligned with OMO role chains so a
-      # session-limited Haiku 5.5 route cannot become a dead-end for workers.
+      # session-limited Haiku route cannot become a dead-end for workers. The Go
+      # lane sits before the direct key on purpose: every worker chain ends at
+      # deepseek-v4-flash-direct, so a live paid lane has to be caught first or a
+      # drained direct key turns the whole walk into a dead end.
       fallback_providers:
         - provider: litellm
           model: claude-haiku-4-5
+        - provider: litellm
+          model: deepseek-v4-flash-go
         - provider: litellm
           model: deepseek-v4-flash-direct
       # Workers run unattended: subagent threads carry no interactive approval
