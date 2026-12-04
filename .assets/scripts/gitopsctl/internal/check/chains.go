@@ -122,6 +122,45 @@ func dig(node any, keys ...string) map[string]any {
 	return current
 }
 
+// MinChainLayers is the floor every ladder must clear. Two rungs is one retry,
+// not a fallback: when the shared Claude window and the direct DeepSeek balance
+// refuse on the same afternoon (500 on the quota, 402 on the balance) a two-hop
+// ladder has nothing left, and the turn dies while a healthy Go lane sits
+// configured and unreached. Three layers leave two independent accounts behind
+// any single refusal.
+const MinChainLayers = 3
+
+// LayersOf is a ladder's provider layers in walk order, each counted once.
+// Counting distinct layers rather than hops is the point: `sonnet -> haiku -> go`
+// is three hops but two layers, because the Claude proxy serves both.
+func LayersOf(aliases []string) []string {
+	seen := map[string]bool{}
+	layers := make([]string, 0, len(aliases))
+	for _, alias := range aliases {
+		layer := LayerOf(alias)
+		if seen[layer] {
+			continue
+		}
+		seen[layer] = true
+		layers = append(layers, layer)
+	}
+	return layers
+}
+
+// FindShortLadders returns ladders that cannot walk three distinct layers.
+func FindShortLadders(ladders []Ladder) []string {
+	out := []string{}
+	for _, ladder := range ladders {
+		layers := LayersOf(ladder.Aliases)
+		if len(layers) >= MinChainLayers {
+			continue
+		}
+		out = append(out, fmt.Sprintf("%s.%s: %d distinct layer(s) [%s], needs %d: %d more provider(s) that do not share a key, quota or proxy",
+			ladder.Collection, ladder.Name, len(layers), strings.Join(layers, " -> "), MinChainLayers, MinChainLayers-len(layers)))
+	}
+	return out
+}
+
 // FindChainViolations returns consecutive hops that share a provider layer.
 func FindChainViolations(ladders []Ladder) []string {
 	out := []string{}
@@ -178,6 +217,14 @@ func ExecuteChains(args []string) int {
 		fmt.Fprintf(os.Stderr, "FAIL: no omo settings chains/categories found in %s — the guard is inspecting nothing\n", path)
 		return 2
 	}
+	if short := FindShortLadders(ladders); len(short) > 0 {
+		for _, s := range short {
+			fmt.Fprintf(os.Stderr, "FAIL %s\n", s)
+		}
+		fmt.Fprintf(os.Stderr, "%d ladder(s) below the %d-layer floor across %d chain(s) in %s\n",
+			len(short), MinChainLayers, len(ladders), path)
+		return 1
+	}
 	if violations := FindChainViolations(ladders); len(violations) > 0 {
 		for _, v := range violations {
 			fmt.Fprintf(os.Stderr, "FAIL %s\n", v)
@@ -190,6 +237,7 @@ func ExecuteChains(args []string) int {
 	for _, ladder := range ladders {
 		hops += len(ladder.Aliases)
 	}
-	fmt.Printf("OK: %d chains, %d hops — every consecutive hop sits in a distinct provider layer\n", len(ladders), hops)
+	fmt.Printf("OK: %d chains, %d hops — every ladder walks at least %d distinct provider layers, and no two consecutive hops share one\n",
+		len(ladders), hops, MinChainLayers)
 	return 0
 }

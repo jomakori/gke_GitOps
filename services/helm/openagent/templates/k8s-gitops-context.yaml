@@ -749,6 +749,12 @@ data:
     > cap), deepseek-direct, kilo. Same key/quota/proxy is not a fallback: a Claude
     > outage kills `sonnet -> haiku` together, and the Go cap 429s `go -> mimo`
     > together. Enforced by `gitopsctl check omo-chain-layers` (pre-commit + CI).
+    >
+    > **THREE-LAYER FLOOR**: every ladder must walk at least three distinct
+    > provider layers, counted after collapsing aliases that share a proxy. Two
+    > rungs is one retry: a Claude 500 plus a 402 on the direct key ends the turn
+    > while a healthy Go lane sits unreached. The plugin applies the same floor
+    > when it loads settings and refuses a short chain instead of honouring it.
 
     | OMO Agent | Role | Primary | Fallback chain |
     |-------|------|-------|----------|

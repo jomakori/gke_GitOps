@@ -67,11 +67,14 @@ repos:
         files: ^services/helm/openagent/
         pass_filenames: false
       - id: omo-chain-layer-invariant
-        name: OMO chains — consecutive hops in distinct provider layers
+        name: OMO chains — three distinct provider layers, no same-layer hop pair
         description: |
-          Fail when two consecutive hops of an OMO fallback chain come from the
-          same provider layer (same key/quota/proxy). A hop is a fallback only
-          if it can fail independently of the one before it: a Claude Max
+          Fail when an OMO fallback chain walks fewer than three distinct
+          provider layers, or when two consecutive hops come from the same
+          layer (same key/quota/proxy). Two rungs is one retry, not a fallback:
+          a Claude 500 plus a 402 on the direct key ends the turn with a healthy
+          Go lane configured and unreached. A hop is a fallback only if it can
+          fail independently of the one before it: a Claude Max
           outage kills claude-sonnet-5 and claude-haiku-4-5 together, and the
           Go plan's weekly cap 429s every Go model at once, so `sonnet ->
           haiku` and `go -> mimo` are one failure domain wearing two names.
