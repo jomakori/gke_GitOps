@@ -161,6 +161,50 @@ func FindShortLadders(ladders []Ladder) []string {
 	return out
 }
 
+// Ladder shape: the credit-free direct key is the last resort, so it closes
+// every ladder and never leads one, and a paid lane that can still answer (the
+// Claude proxy or the Go plan) holds one of the first two rungs. A ladder that
+// opens on direct spends its first refusal on the key that is guaranteed to
+// refuse when the balance is dry, then reaches the lane that was healthy all
+// along — which is what `quick`, `explore` and `librarian` did.
+var (
+	HeadLayers = []string{"claude-proxy", "opencode-go"}
+	TailLayer  = "deepseek-direct"
+)
+
+// FindMisorderedLadders returns ladders whose shape breaks the rule above.
+func FindMisorderedLadders(ladders []Ladder) []string {
+	out := []string{}
+	heads := strings.Join(HeadLayers, " or ")
+	for _, ladder := range ladders {
+		layers := LayersOf(ladder.Aliases)
+		if len(layers) == 0 {
+			continue
+		}
+		where := ladder.Collection + "." + ladder.Name
+		switch {
+		case layers[0] == TailLayer:
+			out = append(out, fmt.Sprintf("%s: opens on %s — the last resort closes the ladder, it never leads", where, TailLayer))
+		case layers[len(layers)-1] != TailLayer:
+			out = append(out, fmt.Sprintf("%s: ends on %s — every ladder closes on %s", where, layers[len(layers)-1], TailLayer))
+		case !hasHeadLayer(layers):
+			out = append(out, fmt.Sprintf("%s: starts [%s] — %s must hold the first or second rung", where, layers[0], heads))
+		}
+	}
+	return out
+}
+
+func hasHeadLayer(layers []string) bool {
+	for _, layer := range layers[:min(2, len(layers))] {
+		for _, head := range HeadLayers {
+			if layer == head {
+				return true
+			}
+		}
+	}
+	return false
+}
+
 // FindChainViolations returns consecutive hops that share a provider layer.
 func FindChainViolations(ladders []Ladder) []string {
 	out := []string{}
@@ -225,6 +269,14 @@ func ExecuteChains(args []string) int {
 			len(short), MinChainLayers, len(ladders), path)
 		return 1
 	}
+	if misordered := FindMisorderedLadders(ladders); len(misordered) > 0 {
+		for _, m := range misordered {
+			fmt.Fprintf(os.Stderr, "FAIL %s\n", m)
+		}
+		fmt.Fprintf(os.Stderr, "%d ladder(s) in the wrong order across %d chain(s) in %s\n",
+			len(misordered), len(ladders), path)
+		return 1
+	}
 	if violations := FindChainViolations(ladders); len(violations) > 0 {
 		for _, v := range violations {
 			fmt.Fprintf(os.Stderr, "FAIL %s\n", v)
@@ -237,7 +289,7 @@ func ExecuteChains(args []string) int {
 	for _, ladder := range ladders {
 		hops += len(ladder.Aliases)
 	}
-	fmt.Printf("OK: %d chains, %d hops — every ladder walks at least %d distinct provider layers, and no two consecutive hops share one\n",
+	fmt.Printf("OK: %d chains, %d hops — every ladder walks at least %d distinct provider layers, no two consecutive hops share one, a paid lane leads and the direct key closes\n",
 		len(ladders), hops, MinChainLayers)
 	return 0
 }

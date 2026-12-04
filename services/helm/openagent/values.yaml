@@ -378,12 +378,16 @@ hermes-agent:
       # decorative: an exhausted plan 429s every Go model simultaneously.
       default: deepseek-v4-flash-go
       provider: litellm
-    # Fallback: a metered Go lane first, then the credit-independent DeepSeek
-    # floor. Dropping straight to the direct key dead-ends the whole session when
-    # that key's balance drains, which is exactly what it did on 2026-12-03.
+    # Fallback: the metered Go lane, then local Qwen, then the credit-independent
+    # DeepSeek floor. Dropping straight to the direct key dead-ends the whole
+    # session when that key's balance drains, which is exactly what it did on
+    # 2026-12-03; three distinct layers mean the last hop is the only one that can
+    # be refused for reasons the earlier two already survived.
     fallback_providers:
       - provider: litellm
         model: deepseek-v4-flash-go
+      - provider: litellm
+        model: qwen3.6-35b-local
       - provider: litellm
         model: deepseek-v4-flash-direct
     providers:
@@ -767,6 +771,11 @@ hermes-agent:
             # plugin applies the same floor at settings load and refuses a short
             # chain rather than honouring it.
             #
+            # SHAPE: a paid lane (claude-proxy or opencode-go) holds the first
+            # or second rung, and `-direct` closes the ladder — never the head,
+            # never a rung. Opening on the drained key pays a guaranteed 402
+            # before reaching the lane that could have answered.
+            #
             # TARGET LADDER: claude-proxy -> opencode-go -> deepseek-direct,
             # in that order, with claude-* staying primary where it already is.
             # The two lanes that are already non-Claude-primary keep their
@@ -802,15 +811,17 @@ hermes-agent:
                 - litellm/deepseek-v4-flash-go
                 - litellm/deepseek-v4-flash-direct
               librarian:
-                - litellm/qwen3.6-35b-local
-                - litellm/claude-haiku-4-5
+                # Go leads, Claude second: a paid lane must hold the first or
+                # second rung, and local Qwen sits last before the direct key so
+                # it catches both a Claude 500 and a drained balance.
                 - litellm/deepseek-v4-flash-go
+                - litellm/claude-haiku-4-5
+                - litellm/qwen3.6-35b-local
                 - litellm/deepseek-v4-flash-direct
               explore:
-                # Local Qwen leads (zero-cost read sink) on existing lane.
-                - litellm/qwen3.6-35b-local
-                - litellm/claude-haiku-4-5
                 - litellm/deepseek-v4-flash-go
+                - litellm/claude-haiku-4-5
+                - litellm/qwen3.6-35b-local
                 - litellm/deepseek-v4-flash-direct
               multimodal-looker:
                 - litellm/claude-sonnet-5
@@ -822,9 +833,9 @@ hermes-agent:
                 - litellm/deepseek-v4-flash-direct
             categories:
               quick:
-                - litellm/qwen3.6-35b-local
-                - litellm/claude-haiku-4-5
                 - litellm/deepseek-v4-flash-go
+                - litellm/claude-haiku-4-5
+                - litellm/qwen3.6-35b-local
                 - litellm/deepseek-v4-flash-direct
               deep:
                 - litellm/claude-sonnet-5
