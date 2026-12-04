@@ -162,8 +162,9 @@ func FindShortLadders(ladders []Ladder) []string {
 }
 
 // Ladder shape: the credit-free direct key is the last resort, so it closes
-// every ladder and never leads one, and a paid lane that can still answer (the
-// Claude proxy or the Go plan) holds one of the first two rungs. A ladder that
+// every ladder and never leads one, and a subscription lane that can still
+// answer (the Claude proxy or the Go plan) holds one of the first two rungs — a
+// local lane may lead when one of these sits right behind it. A ladder that
 // opens on direct spends its first refusal on the key that is guaranteed to
 // refuse when the balance is dry, then reaches the lane that was healthy all
 // along — which is what `quick`, `explore` and `librarian` did.
@@ -188,7 +189,7 @@ func FindMisorderedLadders(ladders []Ladder) []string {
 		case layers[len(layers)-1] != TailLayer:
 			out = append(out, fmt.Sprintf("%s: ends on %s — every ladder closes on %s", where, layers[len(layers)-1], TailLayer))
 		case !hasHeadLayer(layers):
-			out = append(out, fmt.Sprintf("%s: starts [%s] — %s must hold the first or second rung", where, layers[0], heads))
+			out = append(out, fmt.Sprintf("%s: starts [%s] — a subscription lane (%s) must hold the first or second rung", where, layers[0], heads))
 		}
 	}
 	return out
@@ -289,7 +290,7 @@ func ExecuteChains(args []string) int {
 	for _, ladder := range ladders {
 		hops += len(ladder.Aliases)
 	}
-	fmt.Printf("OK: %d chains, %d hops — every ladder walks at least %d distinct provider layers, no two consecutive hops share one, a paid lane leads and the direct key closes\n",
+	fmt.Printf("OK: %d chains, %d hops — every ladder walks at least %d distinct provider layers, no two consecutive hops share one, a subscription lane holds one of the first two rungs and the direct key closes\n",
 		len(ladders), hops, MinChainLayers)
 	return 0
 }

@@ -756,8 +756,9 @@ data:
     > while a healthy Go lane sits unreached. The plugin applies the same floor
     > when it loads settings and refuses a short chain instead of honouring it.
     >
-    > **SHAPE**: a paid lane (`claude-proxy` or `opencode-go`) holds the first or
-    > second rung and `-direct` closes the ladder — never the head, never a rung.
+    > **SHAPE**: a subscription lane (`claude-proxy` or `opencode-go`) holds the
+    > first or second rung and `-direct` closes the ladder — never the head, never
+    > a rung. A local lane may lead when one of these sits right behind it.
     > Opening on the drained key pays a guaranteed 402 before reaching the lane
     > that could have answered.
 

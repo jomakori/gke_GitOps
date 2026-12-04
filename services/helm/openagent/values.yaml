@@ -771,9 +771,10 @@ hermes-agent:
             # plugin applies the same floor at settings load and refuses a short
             # chain rather than honouring it.
             #
-            # SHAPE: a paid lane (claude-proxy or opencode-go) holds the first
-            # or second rung, and `-direct` closes the ladder — never the head,
-            # never a rung. Opening on the drained key pays a guaranteed 402
+            # SHAPE: a subscription lane (claude-proxy or opencode-go) holds the
+            # first or second rung, and `-direct` closes the ladder — never the
+            # head, never a rung. A local lane may lead when one of these sits
+            # right behind it. Opening on the drained key pays a guaranteed 402
             # before reaching the lane that could have answered.
             #
             # TARGET LADDER: claude-proxy -> opencode-go -> deepseek-direct,
@@ -811,17 +812,16 @@ hermes-agent:
                 - litellm/deepseek-v4-flash-go
                 - litellm/deepseek-v4-flash-direct
               librarian:
-                # Go leads, Claude second: a paid lane must hold the first or
-                # second rung, and local Qwen sits last before the direct key so
-                # it catches both a Claude 500 and a drained balance.
-                - litellm/deepseek-v4-flash-go
-                - litellm/claude-haiku-4-5
+                # Local Qwen leads (zero-cost read sink) on the existing lane; a
+                # subscription lane holds the second rung and `-direct` closes.
                 - litellm/qwen3.6-35b-local
+                - litellm/claude-haiku-4-5
+                - litellm/deepseek-v4-flash-go
                 - litellm/deepseek-v4-flash-direct
               explore:
-                - litellm/deepseek-v4-flash-go
-                - litellm/claude-haiku-4-5
                 - litellm/qwen3.6-35b-local
+                - litellm/claude-haiku-4-5
+                - litellm/deepseek-v4-flash-go
                 - litellm/deepseek-v4-flash-direct
               multimodal-looker:
                 - litellm/claude-sonnet-5
@@ -833,9 +833,9 @@ hermes-agent:
                 - litellm/deepseek-v4-flash-direct
             categories:
               quick:
-                - litellm/deepseek-v4-flash-go
-                - litellm/claude-haiku-4-5
                 - litellm/qwen3.6-35b-local
+                - litellm/claude-haiku-4-5
+                - litellm/deepseek-v4-flash-go
                 - litellm/deepseek-v4-flash-direct
               deep:
                 - litellm/claude-sonnet-5
