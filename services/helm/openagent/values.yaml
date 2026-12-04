@@ -378,12 +378,16 @@ hermes-agent:
       # decorative: an exhausted plan 429s every Go model simultaneously.
       default: deepseek-v4-flash-go
       provider: litellm
-    # Fallback: a metered Go lane first, then the credit-independent DeepSeek
-    # floor. Dropping straight to the direct key dead-ends the whole session when
-    # that key's balance drains, which is exactly what it did on 2026-12-03.
+    # Fallback: the metered Go lane, then local Qwen, then the credit-independent
+    # DeepSeek floor. Dropping straight to the direct key dead-ends the whole
+    # session when that key's balance drains, which is exactly what it did on
+    # 2026-12-03; three distinct layers mean the last hop is the only one that can
+    # be refused for reasons the earlier two already survived.
     fallback_providers:
       - provider: litellm
         model: deepseek-v4-flash-go
+      - provider: litellm
+        model: qwen3.6-35b-local
       - provider: litellm
         model: deepseek-v4-flash-direct
     providers:
@@ -760,6 +764,19 @@ hermes-agent:
             # `gitopsctl check omo-chain-layers` (pre-commit + CI); the layer
             # table lives in gitopsctl/internal/check/chains.go.
             #
+            # THREE-LAYER FLOOR: every ladder walks at least three distinct
+            # provider layers, judged after same-layer collapse. Two rungs is one
+            # retry — a Claude 500 plus a 402 on the direct key ends the turn with
+            # a healthy Go lane configured but never reached (2026-12-03). The
+            # plugin applies the same floor at settings load and refuses a short
+            # chain rather than honouring it.
+            #
+            # SHAPE: a subscription lane (claude-proxy or opencode-go) holds the
+            # first or second rung, and `-direct` closes the ladder — never the
+            # head, never a rung. A local lane may lead when one of these sits
+            # right behind it. Opening on the drained key pays a guaranteed 402
+            # before reaching the lane that could have answered.
+            #
             # TARGET LADDER: claude-proxy -> opencode-go -> deepseek-direct,
             # in that order, with claude-* staying primary where it already is.
             # The two lanes that are already non-Claude-primary keep their
@@ -795,12 +812,13 @@ hermes-agent:
                 - litellm/deepseek-v4-flash-go
                 - litellm/deepseek-v4-flash-direct
               librarian:
+                # Local Qwen leads (zero-cost read sink) on the existing lane; a
+                # subscription lane holds the second rung and `-direct` closes.
                 - litellm/qwen3.6-35b-local
                 - litellm/claude-haiku-4-5
                 - litellm/deepseek-v4-flash-go
                 - litellm/deepseek-v4-flash-direct
               explore:
-                # Local Qwen leads (zero-cost read sink) on existing lane.
                 - litellm/qwen3.6-35b-local
                 - litellm/claude-haiku-4-5
                 - litellm/deepseek-v4-flash-go

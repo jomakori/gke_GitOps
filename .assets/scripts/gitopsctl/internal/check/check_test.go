@@ -84,6 +84,101 @@ func TestFindChainViolations(t *testing.T) {
 	}
 }
 
+func TestFindShortLadders(t *testing.T) {
+	body := `hermes-agent:
+  config:
+    plugins:
+      entries:
+        omo:
+          settings:
+            chains:
+              two_rungs:
+                - litellm/claude-haiku-4-5
+                - litellm/deepseek-v4-flash-direct
+              one_proxy_three_aliases:
+                - litellm/claude-opus-5
+                - litellm/claude-sonnet-5
+                - litellm/claude-haiku-4-5
+              full_walk:
+                - litellm/claude-sonnet-5
+                - litellm/deepseek-v4-flash-go
+                - litellm/deepseek-v4-flash-direct
+            categories:
+              quick:
+                - litellm/qwen3.6-35b-local
+                - litellm/claude-haiku-4-5
+                - litellm/deepseek-v4-flash-go
+                - litellm/deepseek-v4-flash-direct
+`
+	ladders, err := readLadders(body)
+	if err != nil {
+		t.Fatal(err)
+	}
+	short := FindShortLadders(ladders)
+	if len(short) != 2 {
+		t.Fatalf("want the two short ladders, got %v", short)
+	}
+	joined := strings.Join(short, "\n")
+	if !strings.Contains(joined, "chains.two_rungs") || !strings.Contains(joined, "chains.one_proxy_three_aliases") {
+		t.Fatalf("short report should name both offenders: %v", short)
+	}
+	if strings.Contains(joined, "full_walk") || strings.Contains(joined, "categories.quick") {
+		t.Fatalf("compliant ladders must not be reported: %v", short)
+	}
+}
+
+func TestLayersOfCountsEachProviderOnce(t *testing.T) {
+	layers := LayersOf([]string{"litellm/claude-opus-5", "litellm/claude-sonnet-5", "litellm/deepseek-v4-flash-go"})
+	if len(layers) != 2 || layers[0] != "claude-proxy" || layers[1] != "opencode-go" {
+		t.Fatalf("want claude-proxy -> opencode-go, got %v", layers)
+	}
+}
+
+func TestFindMisorderedLadders(t *testing.T) {
+	body := `hermes-agent:
+  config:
+    plugins:
+      entries:
+        omo:
+          settings:
+            chains:
+              direct_in_front:
+                - litellm/deepseek-v4-flash-direct
+                - litellm/deepseek-v4-flash-go
+                - litellm/claude-haiku-4-5
+              direct_mid_ladder:
+                - litellm/claude-sonnet-5
+                - litellm/deepseek-v4-flash-direct
+                - litellm/deepseek-v4-flash-go
+                - litellm/deepseek-v4-flash-direct
+              local_only_head:
+                - litellm/qwen3.6-35b-local
+                - litellm/gemini-2.5-pro
+                - litellm/deepseek-v4-flash-direct
+              canonical:
+                - litellm/deepseek-v4-flash-go
+                - litellm/claude-haiku-4-5
+                - litellm/deepseek-v4-flash-direct
+`
+	ladders, err := readLadders(body)
+	if err != nil {
+		t.Fatal(err)
+	}
+	misordered := FindMisorderedLadders(ladders)
+	if len(misordered) != 3 {
+		t.Fatalf("want the three misordered ladders, got %v", misordered)
+	}
+	joined := strings.Join(misordered, "\n")
+	for _, want := range []string{"chains.direct_in_front: opens on", "chains.direct_mid_ladder: ends on", "chains.local_only_head: starts"} {
+		if !strings.Contains(joined, want) {
+			t.Fatalf("missing %q in %v", want, misordered)
+		}
+	}
+	if strings.Contains(joined, "canonical") {
+		t.Fatalf("canonical ladder must pass: %v", misordered)
+	}
+}
+
 func TestAnalyseWorkloads(t *testing.T) {
 	manifest := `apiVersion: apps/v1
 kind: Deployment

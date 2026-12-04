@@ -1,5 +1,7 @@
 suite: openagent local model lane
-# Local lane is a zero-cost read sink: it leads explore; three cloud hops behind it.
+# Local lane is a zero-cost read sink and still leads the read-heavy ladders. The
+# shape rule only asks that a subscription lane hold one of the first two rungs
+# and that `-direct` closes, so Qwen keeps its head placement.
 release:
   name: openagent
   namespace: openagent
@@ -27,7 +29,7 @@ tests:
           path: metadata.name
           value: openagent-litellm-config
 
-  - it: leads explore with the local model; librarian and quick stay off it
+  - it: leads explore, librarian and quick on the local model, direct closing
     asserts:
       - matchRegex:
           path: data["config.yaml"]
