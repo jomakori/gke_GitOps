@@ -42,6 +42,13 @@ strands:
     production:
       dopplerConfig: strands_prd
 
+# OpenDesign MCP wrapper. One production environment only: the public host is
+# the read-only mockup view, while MCP traffic arrives in-cluster.
+opendesignmcp:
+  environment:
+    production:
+      dopplerConfig: odmcp
+
 # App Configurations — key = app name (used for Application metadata.name + chart lookup)
 apps:
   # PROD — this entry renders the apps/helm umbrella (helmPath below) for the
@@ -138,6 +145,34 @@ apps:
         value: "{{ .Values.tickerlight.environment.production.dopplerConfig }}"
       - name: tickerlight.enable_staging
         value: "true"
+
+  # OpenDesign MCP wrapper: no staging environment, no previews. The host is
+  # public because the mockup view is meant to be openable anywhere; every
+  # mutating route and the MCP endpoint need the Doppler-held bearer token.
+  opendesign-mcp:
+    enable: true
+    syncWave: "6"
+    helmPath: apps/helm/
+    destNamespace: argocd
+    argocdNamespace: argocd
+    argoProject: default
+    finalizers:
+      - resources-finalizer.argocd.argoproj.io
+    selfHeal: true
+    gateways:
+      enable_public: true
+    syncOptions:
+      - CreateNamespace=true
+    ignoreDifferences:
+      - group: apps
+        kind: Deployment
+        jsonPointers:
+          - /spec/replicas
+    parameters:
+      - name: appName
+        value: "opendesign-mcp"
+      - name: opendesign-mcp.environments.production.dopplerConfig
+        value: "{{ .Values.opendesignmcp.environment.production.dopplerConfig }}"
 
   # Strands: public production host that runs its own Google sign-in, plus one
   # standing staging host (gated, no accounts). No preview appset: staging is a
