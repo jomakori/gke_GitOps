@@ -44,7 +44,7 @@ strands:
 
 # OpenDesign MCP wrapper. One production environment only: the public host is
 # the read-only mockup view, while MCP traffic arrives in-cluster.
-opendesign-mcp:
+opendesignmcp:
   environment:
     production:
       dopplerConfig: odmcp
@@ -172,7 +172,7 @@ apps:
       - name: appName
         value: "opendesign-mcp"
       - name: opendesign-mcp.environments.production.dopplerConfig
-        value: "{{ .Values.opendesign-mcp.environment.production.dopplerConfig }}"
+        value: "{{ .Values.opendesignmcp.environment.production.dopplerConfig }}"
 
   # Strands: public production host that runs its own Google sign-in, plus one
   # standing staging host (gated, no accounts). No preview appset: staging is a
