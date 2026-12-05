@@ -290,3 +290,58 @@ strands:
     # shared data/pg-main cluster. DATABASE_URL therefore rides envFrom
     # (<namespace>-vars) from Doppler like every other key, and this app owns
     # no SGCluster.
+
+# OpenDesign MCP/REST wrapper — one small process over the OpenDesign daemon's
+# chat + project-file API. It exists for two reasons: MCP tools so an agent can
+# read/rewrite project files and drive runs without a browser, and a public
+# read-only /mockup URL that always renders the current project file. The
+# mutating routes and /mcp require the OD_TOKEN bearer held in the app's
+# Doppler config; the read-only view is unauthenticated on purpose.
+opendesign-mcp:
+  enable_istio: true
+  # GHCR, like strands/openkite: built by .github/workflows/image-builds.yaml.
+  image:
+    repository: ghcr.io/jomakori/odmcp
+  istio:
+    gateway: istio-system/maklab-gateway
+    requestTimeout: 60s
+  environments:
+    production:
+      # Placeholder until the first image job publishes a sha; the pin then
+      # moves to that sha and the Deployment follows.
+      tag: "0.0.0"
+      # Single-label host: mockup.maklab.net — the always-current render of the
+      # production entry file.
+      subdomain: mockup
+      # Non-secret wiring only; OD_TOKEN rides secretEnv from <namespace>-vars.
+      # OD_PROJECT pins the project the tools default to, so a prompt from MCP
+      # always lands on the app under construction instead of a scratch one.
+      env:
+        OD_BASE: http://opendesign-open-design.opendesign.svc.cluster.local
+        OD_PROJECT: 22b98901-92ca-40e3-b6da-ce3a4470d5de
+        OD_ENTRY_FILE: strands-app.html
+  service:
+    port: 8080
+    resourceRequests:
+      cpu: 25m
+      memory: 96Mi
+    resourceLimits:
+      memory: 256Mi
+    secretEnv:
+      - OD_TOKEN
+    readinessProbe:
+      httpGet:
+        path: /healthz
+        port: 8080
+      initialDelaySeconds: 3
+      periodSeconds: 10
+      timeoutSeconds: 3
+      failureThreshold: 3
+    livenessProbe:
+      httpGet:
+        path: /healthz
+        port: 8080
+      initialDelaySeconds: 10
+      periodSeconds: 20
+      timeoutSeconds: 3
+      failureThreshold: 3
