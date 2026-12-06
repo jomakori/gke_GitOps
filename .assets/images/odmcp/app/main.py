@@ -7,10 +7,12 @@ import httpx
 from fastapi import FastAPI, Request
 from fastapi.responses import JSONResponse, RedirectResponse, Response
 from mcp.server.mcpserver import MCPServer
+from mcp.server.transport_security import TransportSecuritySettings
 
 OD_BASE = os.environ.get("OD_BASE", "http://opendesign-open-design.opendesign.svc.cluster.local").rstrip("/")
 DEFAULT_PROJECT = os.environ.get("OD_PROJECT", "")
 ENTRY_FILE = os.environ.get("OD_ENTRY_FILE", "strands-app.html")
+ALLOWED_HOSTS = os.environ.get("OD_ALLOWED_HOSTS", "")
 TOKEN = os.environ.get("OD_TOKEN", "")
 PROMPT_TIMEOUT = float(os.environ.get("OD_PROMPT_TIMEOUT", "900"))
 
@@ -241,8 +243,28 @@ async def lifespan(_: FastAPI):
     await client.aclose()
 
 
+def transport_security() -> TransportSecuritySettings:
+    """Accept only the Host values this endpoint is actually published under.
+
+    The MCP transport rejects unknown Host headers as a DNS-rebinding guard, and
+    behind a gateway the request carries the public name rather than a loopback
+    address, so the names come from config instead of being guessed.
+    """
+    hosts = [h.strip() for h in ALLOWED_HOSTS.split(",") if h.strip()]
+    if not hosts:
+        return TransportSecuritySettings(enable_dns_rebinding_protection=False)
+    return TransportSecuritySettings(
+        enable_dns_rebinding_protection=True, allowed_hosts=hosts
+    )
+
+
 app = FastAPI(title="opendesign-mcp", lifespan=lifespan)
-app.mount("/mcp", mcp.streamable_http_app(streamable_http_path="/"))
+app.mount(
+    "/mcp",
+    mcp.streamable_http_app(
+        streamable_http_path="/", transport_security=transport_security()
+    ),
+)
 
 
 @app.middleware("http")
