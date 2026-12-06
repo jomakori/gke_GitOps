@@ -307,7 +307,7 @@ odmcp:
     requestTimeout: 60s
   environments:
     production:
-      tag: "9a39f0214287d02fe91284644525330de6f1c500"
+      tag: "90a0c0d76c7173ac8da3890a624fbbafece39f34"
       # Single-label host: mockup.maklab.net — the always-current render of the
       # production entry file.
       subdomain: mockup
