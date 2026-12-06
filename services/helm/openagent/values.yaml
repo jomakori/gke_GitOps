@@ -1319,12 +1319,12 @@ hermes-agent:
 
       opendesign:
         lazy: true
-        # The in-cluster OpenDesign MCP wrapper (app opendesign-mcp). We run its
+        # The in-cluster OpenDesign MCP wrapper (app odmcp). We run its
         # tooling rather than driving the UI: prompts start a real agent run and
         # file writes rewrite the project in place, so the whole surface is
         # mutating. Bearer comes from the pod env (ODMCP_TOKEN in the openagent
         # config), same pattern as trading_staging — never a literal here.
-        url: "http://opendesign-mcp-production.opendesign-mcp-production.svc.cluster.local/mcp"
+        url: "http://odmcp-production.odmcp-production.svc.cluster.local/mcp"
         headers:
           Authorization: "Bearer ${ODMCP_TOKEN}"
         timeout: 300

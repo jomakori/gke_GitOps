@@ -291,13 +291,13 @@ strands:
     # (<namespace>-vars) from Doppler like every other key, and this app owns
     # no SGCluster.
 
-# OpenDesign MCP/REST wrapper — one small process over the OpenDesign daemon's
+# OpenDesign MCP wrapper (app name odmcp) — one small process over the OpenDesign daemon's
 # chat + project-file API. It exists for two reasons: MCP tools so an agent can
 # read/rewrite project files and drive runs without a browser, and a public
 # read-only /mockup URL that always renders the current project file. The
 # mutating routes and /mcp require the OD_TOKEN bearer held in the app's
 # Doppler config; the read-only view is unauthenticated on purpose.
-opendesign-mcp:
+odmcp:
   enable_istio: true
   # GHCR, like strands/openkite: built by .github/workflows/image-builds.yaml.
   image:
@@ -307,9 +307,7 @@ opendesign-mcp:
     requestTimeout: 60s
   environments:
     production:
-      # Placeholder until the first image job publishes a sha; the pin then
-      # moves to that sha and the Deployment follows.
-      tag: "0.0.0"
+      tag: "a15849511e523eee4a8bab269742bd6890eee609"
       # Single-label host: mockup.maklab.net — the always-current render of the
       # production entry file.
       subdomain: mockup
