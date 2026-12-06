@@ -318,6 +318,9 @@ odmcp:
         OD_BASE: http://opendesign-open-design.opendesign.svc.cluster.local
         OD_PROJECT: 22b98901-92ca-40e3-b6da-ce3a4470d5de
         OD_ENTRY_FILE: strands-app.html
+        # The MCP mount refuses unknown Host headers, and behind the gateway the
+        # request carries these names rather than a loopback address.
+        OD_ALLOWED_HOSTS: mockup.maklab.net,odmcp-production.odmcp-production.svc.cluster.local
   service:
     port: 8080
     resourceRequests:
