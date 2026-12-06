@@ -55,10 +55,10 @@ openkite:
     staging:
       # Single-label host: a third DNS label has no certificate under the wildcard.
       subdomain: staging-openkite
-      tag: v1.14.1
+      tag: v1.14.2
     production:
       # Released image; the openkite Release workflow rewrites this on every release.
-      tag: v1.14.1
+      tag: v1.14.2
   service:
     # Container port: the Service is 80 and routes here.
     port: 8080
@@ -290,7 +290,6 @@ strands:
     # shared data/pg-main cluster. DATABASE_URL therefore rides envFrom
     # (<namespace>-vars) from Doppler like every other key, and this app owns
     # no SGCluster.
-
 # OpenDesign MCP wrapper (app name odmcp) — one small process over the OpenDesign daemon's
 # chat + project-file API. It exists for two reasons: MCP tools so an agent can
 # read/rewrite project files and drive runs without a browser, and a public
