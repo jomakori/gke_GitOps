@@ -87,7 +87,7 @@ tickerlight:
   environments:
     staging:
       subdomain: staging-trade
-      tag: v0.6.1
+      tag: v0.6.2
       # ── Engine MCP listener: published inside the cluster ──────────────
       # The engine container below binds 127.0.0.1:8090, so only the console
       # in the same pod can reach it. Staging binds the pod address instead,
