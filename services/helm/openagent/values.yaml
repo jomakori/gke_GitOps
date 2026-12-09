@@ -188,11 +188,71 @@ litellm:
       num_retries: 0
       routing_strategy: least-busy
       request_timeout: 180
+      # strands.summary has no client-side chain, so its Go-lane hop needs a
+      # gateway fallback once the weekly allowance runs out.
+      fallbacks:
+        - strands.summary:
+            - strands.summary-backup
+        - strands.cheap:
+            - strands.cheap-backup
       # Router state (usage/latency counters shared across replicas). Cooldowns
       # stay off — this is state sharing, not failover.
       redis_host: os.environ/REDIS_HOST
       redis_port: os.environ/REDIS_PORT
     model_list:
+      # Strands app aliases (strands-spec D16). Tags/judging ride the local
+      # Qwen; summaries ride the OpenCode Go lane with a Haiku layer behind it.
+      - model_name: strands.cheap
+        litellm_params:
+          model: openai/qwen3.6:35b-131k
+          api_base: http://host.docker.internal:11434/v1
+          api_key: os.environ/OLLAMA_KEY
+          extra_body:
+            reasoning_effort: none
+          timeout: 600
+          max_parallel_requests: 1
+          order: 1
+        model_info:
+          max_input_tokens: 131072
+          max_output_tokens: 32768
+      - model_name: strands.cheap-backup
+        litellm_params:
+          model: openai/glm-5.3-flash
+          api_base: os.environ/OPENCODE_API_BASE
+          api_key: os.environ/OPENCODE_API_KEY
+          extra_headers:
+            x-opencode-session: "5f1b1e0a-6e3a-4b1d-9c2f-7a2b6e9d0a16"
+            User-Agent: "hermes-litellm/1.0"
+          order: 1
+        model_info:
+          input_cost_per_token: 0.00000015
+          output_cost_per_token: 0.0000005
+          max_input_tokens: 1000000
+          max_output_tokens: 131072
+      - model_name: strands.summary
+        litellm_params:
+          model: openai/gpt-6-luna
+          api_base: os.environ/OPENCODE_API_BASE
+          api_key: os.environ/OPENCODE_API_KEY
+          extra_headers:
+            x-opencode-session: "5f1b1e0a-6e3a-4b1d-9c2f-7a2b6e9d0a16"
+            User-Agent: "hermes-litellm/1.0"
+          order: 1
+        model_info:
+          max_input_tokens: 1000000
+          max_output_tokens: 128000
+      - model_name: strands.summary-backup
+        litellm_params:
+          model: openai/claude-haiku-5-5
+          api_base: http://claude-proxy.openagent.svc.cluster.local:4523/v1
+          api_key: os.environ/CLAUDE_PROXY_API_KEY
+          rpm: 60
+          order: 1
+        model_info:
+          input_cost_per_token: 0.0000001
+          output_cost_per_token: 0.0000005
+          max_input_tokens: 1000000
+          max_output_tokens: 128000
       # Terminal hop: DeepSeek API (direct). Cheap/reliable floor.
       - model_name: deepseek-v4-flash-direct
         litellm_params:
