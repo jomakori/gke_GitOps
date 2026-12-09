@@ -206,13 +206,20 @@ tickerlight:
           - "15m"
         envFromVars: true
         env:
-          # One symbol per tick, in this order.
+          # Batched scan over the constituent list; the cursor persists in the
+          # data volume so a restart resumes where the last tick stopped.
           - name: DECIDER_SYMBOLS
-            value: "AAPL,MSFT,SPY,QQQ"
+            value: "sp500"
           - name: DECIDER_INTERVAL
             value: "15m"
           - name: DECIDER_JOURNAL
             value: "/data/decisions.jsonl"
+          - name: DECIDER_SCAN_BATCH
+            value: "100"
+          - name: DECIDER_LLM_TOP_N
+            value: "3"
+          - name: DECIDER_LLM_DAILY_CAP
+            value: "500"
         resources:
           requests:
             cpu: 50m
