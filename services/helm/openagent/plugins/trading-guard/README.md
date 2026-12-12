@@ -64,6 +64,20 @@ three apart without parsing prose.
 - **In-process state.** The turn→tool map lives in the hook process; a restart
   clears it. Control 1 and control 2 hold no state at all.
 
+## Operator grant
+
+Control 2 refuses every route an agent could take to the arm file, but it does
+not refuse the sanctioned CLI: a `terminal` call running `trading-arm` with
+`--data-dir`, `--per-order-cap-cents` and `--daily-cap-cents` is the
+operator-granted arm path, and is allowed **only when the operator asks for it
+in that turn**. Nothing in this plugin can grant that — the permission is
+spoken in conversation, and `_is_sanctioned_arm_cli` only makes the intended
+path explicit and tested instead of an accident of string matching. Keep the
+TTL at or under 24h: `MAX_TTL_SECONDS` enforces it here, independently of the
+engine's 4-day cap. The US session is 09:30–16:00 `America/New_York`;
+`scripts/arm-window.py` prints the `--ttl` that covers it, DST handled by
+`ZoneInfo`.
+
 ## Install (build wiring)
 
 Hermes needs both halves, and the second is easy to miss: the package must be in
