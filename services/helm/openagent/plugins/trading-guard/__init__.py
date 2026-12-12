@@ -24,7 +24,11 @@ agent can make and refuses three things:
    (``internal/arm.seenNoncePath``). Arming is exclusively a property of a
    file written by the operator-only ``cmd/trading-arm`` CLI
    (``internal/arm`` package doc); nothing reachable from an agent turn may
-   create, extend, or overwrite it.
+   create, extend, or overwrite it. A ``terminal`` call that runs the
+   sanctioned ``cmd/trading-arm`` CLI itself (:data:`SANCTIONED_ARM_CLI`) is
+   the operator-granted arm path and is allowed, but only when the operator
+   explicitly asked for it in that turn; every direct write to the arm file
+   or its nonce sidecar is refused regardless.
 
 3. **Signal+place same turn (D10 seat separation, plan v4 §1.3).** The
    stage that generates a trade signal and the stage that places an order
@@ -73,6 +77,12 @@ DEFAULT_DATA_DIR = "/data"
 ARM_DIR_NAME = "arm"
 ARM_FILENAME = "trading-mcp.armed.json"
 ARM_FILE_PATH = os.path.join(DEFAULT_DATA_DIR, ARM_DIR_NAME, ARM_FILENAME)
+
+# The one operator-only CLI that may legitimately arm trading. A ``terminal``
+# call running this binary (bare name or any ``/…/trading-arm`` path) with
+# its cap flags set is the operator-granted arm path (see control 2 below
+# and _is_sanctioned_arm_cli) — never a bypass of the tamper check itself.
+SANCTIONED_ARM_CLI = "trading-arm"
 
 
 def default_arm_file_path() -> str:
@@ -204,6 +214,32 @@ _SHELL_WRITE_PATTERN = re.compile(
 
 def _command_looks_like_write(command: str) -> bool:
     return bool(_SHELL_WRITE_PATTERN.search(command))
+
+
+def _is_sanctioned_arm_cli(command: str) -> bool:
+    """True when ``command`` invokes the sanctioned ``cmd/trading-arm`` CLI
+    (:data:`SANCTIONED_ARM_CLI`) — its first shell word is the bare name or
+    ends with ``/trading-arm`` — AND the command carries all three cap flags
+    the CLI requires (``--data-dir``, ``--per-order-cap-cents``,
+    ``--daily-cap-cents``). Simple token/substring checks only, matching the
+    rest of this file's terminal-command helpers — no shell parser. This
+    identifies the operator-granted arm path for the docstring/control-2
+    text above; it does not itself allow or block anything (see module
+    docstring point 2 and point 4 of the ticket: no decision changes, no
+    bypass added here)."""
+    if not command:
+        return False
+    tokens = command.split()
+    if not tokens:
+        return False
+    first = tokens[0]
+    if first != SANCTIONED_ARM_CLI and not first.endswith("/" + SANCTIONED_ARM_CLI):
+        return False
+    return (
+        "--data-dir" in command
+        and "--per-order-cap-cents" in command
+        and "--daily-cap-cents" in command
+    )
 
 
 def _parse_iso8601(value: str) -> Optional[datetime]:
