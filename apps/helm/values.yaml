@@ -55,10 +55,10 @@ openkite:
     staging:
       # Single-label host: a third DNS label has no certificate under the wildcard.
       subdomain: staging-openkite
-      tag: v1.11.1
+      tag: v1.25.3
     production:
       # Released image; the openkite Release workflow rewrites this on every release.
-      tag: v1.11.1
+      tag: v1.25.3
   service:
     # Container port: the Service is 80 and routes here.
     port: 8080
@@ -87,7 +87,7 @@ tickerlight:
   environments:
     staging:
       subdomain: staging-trade
-      tag: v0.4.6
+      tag: v0.6.2
       # ── Engine MCP listener: published inside the cluster ──────────────
       # The engine container below binds 127.0.0.1:8090, so only the console
       # in the same pod can reach it. Staging binds the pod address instead,
@@ -120,7 +120,7 @@ tickerlight:
           - TRADING_ALERT_WEBHOOK_SECRET
     production:
       subdomain: trade
-      tag: v0.4.12
+      tag: v0.6.2
       # The console may open an arming window and trip or close it only here: it
       # needs the engine's admin URL, and an environment without this key renders
       # no forms and no routes. Who may use them is the Cloudflare Access policy
@@ -206,13 +206,20 @@ tickerlight:
           - "15m"
         envFromVars: true
         env:
-          # One symbol per tick, in this order.
+          # Batched scan over the constituent list; the cursor persists in the
+          # data volume so a restart resumes where the last tick stopped.
           - name: DECIDER_SYMBOLS
-            value: "AAPL,MSFT,SPY,QQQ"
+            value: "sp500"
           - name: DECIDER_INTERVAL
             value: "15m"
           - name: DECIDER_JOURNAL
             value: "/data/decisions.jsonl"
+          - name: DECIDER_SCAN_BATCH
+            value: "100"
+          - name: DECIDER_LLM_TOP_N
+            value: "3"
+          - name: DECIDER_LLM_DAILY_CAP
+            value: "500"
         resources:
           requests:
             cpu: 50m
@@ -257,7 +264,7 @@ strands:
       # Released image. metadata-action strips the leading `v` from a semver
       # tag, so release v0.1.0 publishes as `0.1.0` — pinned by tag, never
       # `latest`, so a sync cannot move this Deployment on its own.
-      tag: "0.18.1"
+      tag: "0.24.0"
       subdomain: strands
   service:
     port: 8080
@@ -286,7 +293,62 @@ strands:
       periodSeconds: 20
       timeoutSeconds: 3
       failureThreshold: 3
-    # No database block: `strands` is its own role and database inside the
-    # shared data/pg-main cluster. DATABASE_URL therefore rides envFrom
-    # (<namespace>-vars) from Doppler like every other key, and this app owns
-    # no SGCluster.
+      # No database block: `strands` is its own role and database inside the
+      # shared data/pg-main cluster. DATABASE_URL therefore rides envFrom
+      # (<namespace>-vars) from Doppler like every other key, and this app owns
+      # no SGCluster.
+# OpenDesign MCP wrapper (app name odmcp) — one small process over the OpenDesign daemon's
+# chat + project-file API. It exists for two reasons: MCP tools so an agent can
+# read/rewrite project files and drive runs without a browser, and a public
+# read-only /mockup URL that always renders the current project file. The
+# mutating routes and /mcp require the OD_TOKEN bearer held in the app's
+# Doppler config; the read-only view is unauthenticated on purpose.
+odmcp:
+  enable_istio: true
+  # GHCR, like strands/openkite: built by .github/workflows/image-builds.yaml.
+  image:
+    repository: ghcr.io/jomakori/odmcp
+  istio:
+    gateway: istio-system/maklab-gateway
+    requestTimeout: 60s
+  environments:
+    production:
+      tag: "90a0c0d76c7173ac8da3890a624fbbafece39f34"
+      # Single-label host: mockup.maklab.net — the always-current render of the
+      # production entry file.
+      subdomain: mockup
+      # Non-secret wiring only; OD_TOKEN rides secretEnv from <namespace>-vars.
+      # OD_PROJECT pins the project the tools default to, so a prompt from MCP
+      # always lands on the app under construction instead of a scratch one.
+      env:
+        OD_BASE: http://opendesign-open-design.opendesign.svc.cluster.local
+        OD_PROJECT: 22b98901-92ca-40e3-b6da-ce3a4470d5de
+        OD_ENTRY_FILE: strands-app.html
+        # The MCP mount refuses unknown Host headers, and behind the gateway the
+        # request carries these names rather than a loopback address.
+        OD_ALLOWED_HOSTS: mockup.maklab.net,odmcp-production.odmcp-production.svc.cluster.local
+  service:
+    port: 8080
+    resourceRequests:
+      cpu: 25m
+      memory: 96Mi
+    resourceLimits:
+      memory: 256Mi
+    secretEnv:
+      - OD_TOKEN
+    readinessProbe:
+      httpGet:
+        path: /healthz
+        port: 8080
+      initialDelaySeconds: 3
+      periodSeconds: 10
+      timeoutSeconds: 3
+      failureThreshold: 3
+    livenessProbe:
+      httpGet:
+        path: /healthz
+        port: 8080
+      initialDelaySeconds: 10
+      periodSeconds: 20
+      timeoutSeconds: 3
+      failureThreshold: 3
