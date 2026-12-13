@@ -834,6 +834,8 @@ go run ./.assets/scripts/gitopsctl/cmd/gitopsctl mcp verify \
 | hermes-agent.config.providers.litellm.models.claude-sonnet-5.context_length | int | `1000000` |  |
 | hermes-agent.config.providers.litellm.models.deepseek-v4-flash-direct.context_length | int | `1000000` |  |
 | hermes-agent.config.providers.litellm.models.deepseek-v4-flash-go.context_length | int | `1000000` |  |
+| hermes-agent.config.sessions.auto_archive | bool | `true` |  |
+| hermes-agent.config.sessions.auto_archive_days | int | `7` |  |
 | hermes-agent.config.sessions.auto_prune | bool | `true` |  |
 | hermes-agent.config.sessions.retention_days | int | `30` |  |
 | hermes-agent.config.sessions.vacuum_after_prune | bool | `true` |  |

@@ -500,6 +500,10 @@ hermes-agent:
       auto_prune: true
       retention_days: 30
       vacuum_after_prune: true
+      # Archive the transcript to disk before the DB row is pruned, so a 30-day
+      # retention never destroys history outright.
+      auto_archive: true
+      auto_archive_days: 7
     # Coding-CLI skills stay off: their CLIs are not installed in this image, so
     # a loaded skill would only advertise tools the agent cannot run. Carried
     # here because seeding now overwrites the PVC copy on every deploy.
