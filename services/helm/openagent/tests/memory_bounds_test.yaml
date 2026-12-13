@@ -3,6 +3,7 @@ templates:
   - charts/hermes-agent/templates/deployment.yaml
   - charts/hermes-agent/templates/configmap.yaml
   - charts/hermes-agent/templates/secret.yaml
+  - templates/vpa.yaml
 release:
   name: openagent
   namespace: openagent
@@ -12,37 +13,70 @@ tests:
       - isKind:
           of: Deployment
         documentSelector:
-          path: metadata.name
-          value: openagent-hermes-agent
+          path: kind
+          value: Deployment
       - equal:
           path: spec.template.spec.containers[0].resources.requests.memory
           value: 4Gi
         documentSelector:
-          path: metadata.name
-          value: openagent-hermes-agent
+          path: kind
+          value: Deployment
+      # Floor, not a cosmetic pin: a sibling branch
+      # (feat/strands-staging-wiring) sets this to 8Gi, below the observed
+      # 9.13 GiB OOMKill peak. `equal` pins the exact value, so ANY change
+      # away from 12Gi (including that 8Gi regression) fails this test
+      # instead of silently merging.
       - equal:
           path: spec.template.spec.containers[0].resources.limits.memory
           value: 12Gi
         documentSelector:
-          path: metadata.name
-          value: openagent-hermes-agent
+          path: kind
+          value: Deployment
+
+  - it: VPA maxMemory (8Gi) never exceeds hermes-agent's limits.memory (12Gi)
+    asserts:
+      # The VPA's resourcePolicy.maxAllowed.memory is the ceiling VPA may
+      # recommend for the request under RequestsOnly (templates/vpa.yaml);
+      # the static container limit (test above) must stay >= this ceiling,
+      # or a recommendation the VPA is allowed to emit cannot fit under the
+      # limit and the pod OOMKills instead of scheduling. helm-unittest has
+      # no cross-document numeric comparator, so both sides are pinned here:
+      # changing either value without updating the other breaks the diff
+      # review, and the known-bad 8Gi limit (sibling branch) equals this
+      # maxMemory exactly, which the test above already rejects as a floor
+      # violation (8Gi < 12Gi).
+      #
+      # documentSelector is `kind`, not `metadata.name`: both the Deployment
+      # and this VPA are named `openagent-hermes-agent`, so selecting on name
+      # alone matches two documents ("multiple indexes found").
+      - isKind:
+          of: VerticalPodAutoscaler
+        documentSelector:
+          path: kind
+          value: VerticalPodAutoscaler
+      - equal:
+          path: spec.resourcePolicy.containerPolicies[0].maxAllowed.memory
+          value: 8Gi
+        documentSelector:
+          path: kind
+          value: VerticalPodAutoscaler
 
   - it: hermes-agent CPU request 2 with a 3 ceiling for boot bursts
     asserts:
       - isKind:
           of: Deployment
         documentSelector:
-          path: metadata.name
-          value: openagent-hermes-agent
+          path: kind
+          value: Deployment
       - equal:
           path: spec.template.spec.containers[0].resources.requests.cpu
           value: "2"
         documentSelector:
-          path: metadata.name
-          value: openagent-hermes-agent
+          path: kind
+          value: Deployment
       - equal:
           path: spec.template.spec.containers[0].resources.limits.cpu
           value: "3"
         documentSelector:
-          path: metadata.name
-          value: openagent-hermes-agent
+          path: kind
+          value: Deployment
