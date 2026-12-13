@@ -489,6 +489,21 @@ hermes-agent:
     # read_file is pinned above tool_budget by design, so a per-turn aggregate
     # bound cannot express this one. The median read (9.5 KB) is untouched.
     file_read_max_chars: 40000
+    # Automatic state.db pruning (sessions store, hermes_cli/config_defaults.py
+    # ~2215-2238). state.db is 7.68 GB and never shrinks because upstream
+    # auto_prune defaults to False — our chart previously set no `sessions:`
+    # block at all, so pruning never ran. state_meta alone is 293 MB
+    # (upstream #158976, fixed by #165829). Turn pruning on with a bounded
+    # 30-day retention and keep vacuum_after_prune so SQLite reclaims the
+    # freed pages instead of leaving dead space (#54189).
+    sessions:
+      auto_prune: true
+      retention_days: 30
+      vacuum_after_prune: true
+      # Archive the transcript to disk before the DB row is pruned, so a 30-day
+      # retention never destroys history outright.
+      auto_archive: true
+      auto_archive_days: 7
     # Coding-CLI skills stay off: their CLIs are not installed in this image, so
     # a loaded skill would only advertise tools the agent cannot run. Carried
     # here because seeding now overwrites the PVC copy on every deploy.
