@@ -31,6 +31,7 @@ helm dependency update . >/dev/null
 # Pass the split values overlays so tests render with the same inputs as ArgoCD.
 VALUES_ARGS=()
 for f in "$CHART_DIR"/values/*.yaml; do
+  [[ -f "$f" ]] || continue
   VALUES_ARGS+=(-v "$f")
 done
 

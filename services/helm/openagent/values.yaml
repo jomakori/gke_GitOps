@@ -81,8 +81,6 @@ mcpVerification:
 claude-proxy:
   enabled: true
 
-# ── Shared DB ───────────────────────────────────────────
-
 # ── LiteLLM Admin UI (VirtualService) ─────────────────────────────
 litellmVirtualService:
   host: "litellm.maklab.net"
