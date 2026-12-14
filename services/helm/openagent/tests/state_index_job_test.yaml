@@ -8,6 +8,10 @@ templates:
 release:
   name: openagent
   namespace: openagent
+# The chart ships this job disabled (it is marker-gated and the reclaim is done),
+# so the suite renders it explicitly to keep the assertions meaningful.
+set:
+  stateMaintenance.indexRebuild.enabled: true
 tests:
   - it: is a CronJob that cannot run two rebuilds at once
     asserts:

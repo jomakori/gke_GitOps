@@ -1188,7 +1188,7 @@ go run ./.assets/scripts/gitopsctl/cmd/gitopsctl mcp verify \
 | runtimeMode | string | `"cluster"` |  |
 | stateMaintenance.indexRebuild.activeDeadlineSeconds | int | `7200` |  |
 | stateMaintenance.indexRebuild.claimName | string | `"openagent-hermes-agent"` |  |
-| stateMaintenance.indexRebuild.enabled | bool | `true` |  |
+| stateMaintenance.indexRebuild.enabled | bool | `false` |  |
 | stateMaintenance.indexRebuild.resources.limits.memory | string | `"6Gi"` |  |
 | stateMaintenance.indexRebuild.resources.requests.cpu | string | `"250m"` |  |
 | stateMaintenance.indexRebuild.resources.requests.memory | string | `"512Mi"` |  |

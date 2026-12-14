@@ -1876,7 +1876,12 @@ storageGc:
 # before it was killed; the limit is headroom, not a target.
 stateMaintenance:
   indexRebuild:
-    enabled: true
+    # Off by request. The rebuild that this job exists for has run to completion
+    # (7,354 MB -> 2,504 MB, reclaimed 4.8 GB) and the job is marker-gated on
+    # /opt/data/.fts-v23-done, so scheduling it further only starts a pod that
+    # exits immediately. Flip to true (and delete the marker) when state.db needs
+    # another reclaim.
+    enabled: false
     schedule: "30 4 * * *"
     # Same volume as the gateway; the PV's nodeAffinity keeps the second mount on
     # the node that owns it (RWO is per-node, not per-pod).
