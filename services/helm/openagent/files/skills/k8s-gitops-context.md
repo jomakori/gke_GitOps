@@ -398,8 +398,8 @@ chart-name/
 - **Remote OCI for upstream charts** — pull from `oci://` registries, not vendored local copies
 - **Local file:// subcharts for own components** — one subchart per logical component
 - **CRDs + shared resources only at umbrella level** — no Deployment/Service/PVC templates in umbrella `templates/`
-- **Values under dependency name key**: subchart values passed via `headroom.*`, `claude-proxy.*`, etc. (Helm auto-nesting)
-- **Conditions in Chart.yaml**: `condition: headroom.enabled` for enable/disable deps
+- **Values under dependency name key**: subchart values passed via `claude-proxy.*`, `litellm.*`, etc. (Helm auto-nesting)
+- **Conditions in Chart.yaml**: `condition: hermes.enabled` for enable/disable deps
 - **No vendored charts** — remote charts pulled via `helm dependency update`, `.tgz` build artifacts are gitignored
 - **.gitignore exception required**: The root `.gitignore` has `**charts/**` which blocks ALL charts directories. Custom subcharts MUST have an exception: `!path/to/charts/subchart-name/**`
 
@@ -415,10 +415,6 @@ dependencies:
     version: 0.9.1
     repository: oci://ghcr.io/jyje/hermes-agent-helm  # remote OCI
     condition: hermes.enabled
-  - name: headroom
-    version: 0.1.0
-    repository: file://charts/headroom          # local subchart
-    condition: headroom.enabled
   - name: claude-proxy
     version: 0.1.0
     repository: file://charts/claude-proxy      # local subchart
@@ -427,9 +423,6 @@ dependencies:
 
 ```yaml
 # values.yaml — subchart values under dependency name key
-headroom:
-  enabled: true
-  litellmUrl: "http://openagent-litellm.openagent.svc.cluster.local:4000/v1"
 claude-proxy:
   enabled: true
 ```
@@ -437,7 +430,6 @@ claude-proxy:
 ```gitignore
 # Root .gitignore — exceptions for local subcharts
 **charts/
-!services/helm/openagent/charts/headroom/**
 !services/helm/openagent/charts/claude-proxy/**
 **Chart.lock
 ```
@@ -653,7 +645,6 @@ All components deployed from a single umbrella chart at `services/helm/openagent
 openagent/                       ← umbrella (380-line values.yaml)
 ├── Chart.yaml                   ← 2 remote OCI + 2 local subchart deps
 ├── charts/
-│   ├── headroom/                ← local subchart (LLM proxy)
 │   └── claude-proxy/            ← local subchart (Claude Pro proxy)
 ├── templates/                   ← CRDs + shared resources only
 │   ├── omo/                      ← OMO agent fleet ConfigMap
@@ -929,7 +920,7 @@ CLIs are installed in the hermes-agent pod's startup command.
 
 ### OpenAgent Gotchas
 
-- **Umbrella chart uses `**charts/**` gitignore exception**: Root `.gitignore` has `**charts/**` which blocks ALL charts directories. Local subcharts need exceptions: `!services/helm/openagent/charts/headroom/**`, `!services/helm/openagent/charts/claude-proxy/**`. Without these, `git status` silently ignores subchart templates — they won't exist on other machines after clone.
+- **Umbrella chart uses `**charts/**` gitignore exception**: Root `.gitignore` has `**charts/**` which blocks ALL charts directories. Local subcharts need exceptions: `!services/helm/openagent/charts/claude-proxy/**`. Without these, `git status` silently ignores subchart templates — they won't exist on other machines after clone.
 - **`.tgz` files are redundant build artifacts**: `helm dependency update` generates `.tgz` archives in `charts/`. For remote OCI deps, these are downloaded archives. For local `file://` deps, Helm reads the chart directory directly. The `**charts/**` gitignore already excludes them. Delete them after local testing.
 - **Hermes Agent is the single agent**: All components deploy to `openagent` namespace. The hermes-agent pod (remote OCI) is the only agent workload — the former `hermes-workspace` subchart and swarm controller were removed.
 - **Discord bot removed**: The standalone Discord bot was removed. Hermes Agent now handles Discord natively via its built-in `discord-platform` plugin.
