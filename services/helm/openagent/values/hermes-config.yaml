@@ -319,23 +319,6 @@ hermes-agent:
                 - litellm/deepseek-v4-flash-direct
               visual-engineering: *claudeSonnetChain
               writing: *claudeSonnetChain
-
-    # ── Inbound: the tickerlight staging engine's alerts ────────────────
-    platforms:
-      webhook:
-        enabled: true
-        extra:
-          port: 8644
-          routes:
-            tickerlight-alerts:
-              secret: "${HERMES_WEBHOOK_SECRET}"
-              prompt: |
-                **Tickerlight · {severity} · {event}**
-                state `{state}` · symbol `{symbol}` · {ts}
-                ```json
-                {values}
-                ```
-              deliver: "discord"
               deliver_only: true
               deliver_extra:
                 chat_id: "${DISCORD_ALERTS_CHANNEL_ID}"
