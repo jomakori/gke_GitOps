@@ -319,6 +319,3 @@ hermes-agent:
                 - litellm/deepseek-v4-flash-direct
               visual-engineering: *claudeSonnetChain
               writing: *claudeSonnetChain
-              deliver_only: true
-              deliver_extra:
-                chat_id: "${DISCORD_ALERTS_CHANNEL_ID}"

@@ -191,10 +191,6 @@ hermes-agent:
   extraEnvFrom:
     - secretRef:
         name: openagent-secrets
-  webhook:
-    enabled: true
-    port: 8644
-
   service:
     enabled: true
     ports:
