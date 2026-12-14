@@ -1863,6 +1863,34 @@ storageGc:
       limits:
         memory: 1Gi
 
+# ── state.db index maintenance ─────────────────────────────────────
+# The message FTS rebuild (templates/state-index-cronjob.yaml). It is a Job, not a
+# gateway concern, because the rebuild rewrites ~6 GB of index and needs a few GiB of
+# resident memory in a window where the gateway is not writing: run inside the
+# gateway's 12 GiB cgroup it both competes with the process that already gets
+# OOM-killed and stalls at ~59% ("paced: another process is using the database").
+#
+# The job is idempotent — it exits immediately once /opt/data/.fts-v23-done exists —
+# so leaving the schedule on costs one pod start per night after the first success.
+# activeDeadlineSeconds is two hours because a full pass took ~85 min at ~650 msg/s
+# before it was killed; the limit is headroom, not a target.
+stateMaintenance:
+  indexRebuild:
+    enabled: true
+    schedule: "30 4 * * *"
+    # Same volume as the gateway; the PV's nodeAffinity keeps the second mount on
+    # the node that owns it (RWO is per-node, not per-pod).
+    claimName: openagent-hermes-agent
+    activeDeadlineSeconds: 7200
+    resources:
+      requests:
+        cpu: 250m
+        memory: 512Mi
+      # The rebuild's own RSS is the reason this is a separate pod; the gateway must
+      # not carry it. Sized above the observed peak of the in-container attempts.
+      limits:
+        memory: 6Gi
+
 # ── MCP verification (manifest certification) ──────────────────────
 # The manifest at hermes-agent.config.mcp_servers is the single source of
 # truth. Two in-cluster checks prove it against real servers; both do a genuine

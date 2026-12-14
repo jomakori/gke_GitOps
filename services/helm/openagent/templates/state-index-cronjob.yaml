@@ -1,0 +1,63 @@
+{{- if and .Values.hermes.enabled .Values.stateMaintenance.indexRebuild.enabled }}
+# Rebuilds the message FTS index out of the gateway's cgroup.
+#
+# The rebuild reads and rewrites every row of messages_fts (~6 GB of index), so it
+# costs a few GiB of resident memory. Inside the gateway container it competes with
+# the 12 GiB cgroup that already OOM-kills the pod, and it cannot finish while the
+# gateway keeps writing (it paces itself into a stall at ~59%). As its own Job it
+# gets its own memory budget and an uninterrupted window.
+apiVersion: batch/v1
+kind: CronJob
+metadata:
+  name: openagent-state-index
+  namespace: {{ .Values.namespace }}
+  labels:
+    {{- include "openagent.labels" . | nindent 4 }}
+    app.kubernetes.io/component: state-index
+  annotations:
+    argocd.argoproj.io/sync-wave: "1"
+spec:
+  schedule: {{ .Values.stateMaintenance.indexRebuild.schedule | quote }}
+  # Two rebuilds on one SQLite file would double the write load and the memory.
+  concurrencyPolicy: Forbid
+  startingDeadlineSeconds: 3600
+  successfulJobsHistoryLimit: 1
+  failedJobsHistoryLimit: 3
+  jobTemplate:
+    spec:
+      backoffLimit: 0
+      activeDeadlineSeconds: {{ .Values.stateMaintenance.indexRebuild.activeDeadlineSeconds }}
+      template:
+        spec:
+          restartPolicy: Never
+          automountServiceAccountToken: false
+          containers:
+            - name: state-index
+              image: "{{ include "openagent.hermesImage" . }}"
+              imagePullPolicy: {{ (index .Values "hermes-agent" "image").pullPolicy }}
+              command:
+                - bash
+                - -c
+                - |
+                  set -eu
+                  if [ -f /opt/data/.fts-v23-done ]; then
+                    echo "index already rebuilt; nothing to do"
+                    exit 0
+                  fi
+                  echo "rebuilding index (db $(stat -c%s /opt/data/state.db) bytes)"
+                  /opt/hermes/bin/hermes sessions optimize-storage --yes --force
+                  touch /opt/data/.fts-v23-done
+                  echo "done (db $(stat -c%s /opt/data/state.db) bytes)"
+              env:
+                - name: HERMES_HOME
+                  value: /opt/data
+              resources:
+                {{- toYaml .Values.stateMaintenance.indexRebuild.resources | nindent 16 }}
+              volumeMounts:
+                - name: data
+                  mountPath: /opt/data
+          volumes:
+            - name: data
+              persistentVolumeClaim:
+                claimName: {{ .Values.stateMaintenance.indexRebuild.claimName }}
+{{- end }}
