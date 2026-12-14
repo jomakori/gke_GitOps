@@ -201,5 +201,3 @@ litellm:
         model_info:
           max_input_tokens: 131072
           max_output_tokens: 32768
-
-# ── LiteLLM cache (Redis/Valkey) ───────────────────────────────────
