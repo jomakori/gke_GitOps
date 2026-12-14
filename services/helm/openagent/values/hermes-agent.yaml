@@ -46,6 +46,8 @@ hermes-agent:
           key: CLAUDE_PROXY_API_KEY
     - name: WEBUI_BASE_URL
       value: "https://openagent.maklab.net"
+    - name: CARGO_BUILD_JOBS
+      value: "2"
   extraVolumes:
     - name: hermes-hooks
       configMap:
