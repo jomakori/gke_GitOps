@@ -38,11 +38,11 @@ on:
       OCP_VERSION:
         description: "Image tag to publish"
         required: true
-        default: "v3.36.0-dev51-haiku55"
+        default: "v3.36.0-dev51-haiku55-fable52"
       OCP_GIT_REF:
         description: "OCP git commit or ref to vendor from OCP_REPOSITORY"
         required: false
-        default: "79b72e702167b1bf12db4457c5151855b8a22f65"
+        default: "9e7a8919bbd98fc42080d798395f9fb651847a29"
       OCP_REPOSITORY:
         description: "OCP git repository to vendor"
         required: true
@@ -76,9 +76,9 @@ permissions:
 
 env:
   IMAGE_NAME: ghcr.io/${{ github.repository_owner }}/ocp
-  OCP_VERSION_DEFAULT: v3.36.0-dev51-haiku55
+  OCP_VERSION_DEFAULT: v3.36.0-dev51-haiku55-fable52
   OCP_REPOSITORY_DEFAULT: https://github.com/jomakori/ocp.git
-  OCP_GIT_REF_DEFAULT: 79b72e702167b1bf12db4457c5151855b8a22f65
+  OCP_GIT_REF_DEFAULT: 9e7a8919bbd98fc42080d798395f9fb651847a29
   CLAUDE_CODE_VERSION_DEFAULT: 2.1.302
   BUILD_PLATFORMS: linux/arm64
   GITOPSCTL_IMAGE_NAME: ghcr.io/${{ github.repository_owner }}/gitopsctl

@@ -9,10 +9,10 @@ image:
   # IfNotPresent — reusing a tag for different content leaves nodes serving the
   # cached image with no error anywhere.
   #
-  # Fork build: jomakori/ocp main (keeps the DEV-51 health patch) plus a
-  # models.json entry for claude-haiku-5-5, which no upstream release carries yet,
-  # built with Claude Code CLI 2.1.302 (first CLI line that knows the model).
-  tag: v3.36.0-dev51-haiku55
+  # Fork build: jomakori/ocp main (keeps the DEV-51 health patch) plus
+  # models.json entries for claude-haiku-5-5 and claude-fable-5-2, which no upstream
+  # release carries yet; built with Claude Code CLI 2.1.302.
+  tag: v3.36.0-dev51-haiku55-fable52
   pullPolicy: IfNotPresent
 service:
   port: 4523
