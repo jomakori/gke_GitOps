@@ -12,19 +12,19 @@
 # Pinned deliberately: OCP spawns the CLI and is the only thing between our agents
 # and the subscription, so the version in the image is the version we validated.
 #
-# Fork (jomakori/ocp): upstream main plus the DEV-51 health patch and a models.json
-# entry for claude-haiku-5-5, released 2026-10-07 and not yet in any upstream
-# release (upstream main has Opus/Sonnet 5.5 only). Retire the fork once upstream
-# ships Haiku 5.5: drop OCP_GIT_REF, point OCP_REPOSITORY back upstream, rebuild.
+# Fork (jomakori/ocp): upstream main plus the DEV-51 health patch and models.json
+# entries for claude-haiku-5-5 (2026-10-07) and claude-fable-5-2 (2026-11-09), neither
+# in any upstream release. Retire the fork once upstream ships them: drop OCP_GIT_REF,
+# point OCP_REPOSITORY back upstream, rebuild.
 #
 # Build target: linux/arm64 — the cluster (k3d on OrbStack, Apple Silicon) is arm64.
 
 ARG NODE_IMAGE=node:26-bookworm-slim
 FROM ${NODE_IMAGE}
 
-ARG OCP_VERSION=v3.36.0-dev51-haiku55
+ARG OCP_VERSION=v3.36.0-dev51-haiku55-fable52
 ARG OCP_REPOSITORY=https://github.com/jomakori/ocp.git
-ARG OCP_GIT_REF=79b72e702167b1bf12db4457c5151855b8a22f65
+ARG OCP_GIT_REF=9e7a8919bbd98fc42080d798395f9fb651847a29
 ARG CLAUDE_CODE_VERSION=2.1.302
 
 LABEL org.opencontainers.image.title="ocp" \
