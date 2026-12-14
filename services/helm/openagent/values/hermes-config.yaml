@@ -285,75 +285,40 @@ hermes-agent:
               cooldown_seconds: 30
               restore_primary_after_cooldown: true
             chains:
-              sisyphus:
+              sisyphus: &deepseekHaikuChain
                 - litellm/deepseek-v4-flash-go
                 - litellm/claude-haiku-4-5
                 - litellm/deepseek-v4-flash-direct
-              hephaestus:
+              hephaestus: &claudeSonnetChain
                 - litellm/claude-sonnet-5
                 - litellm/deepseek-v4-flash-go
                 - litellm/deepseek-v4-flash-direct
-              prometheus:
-                - litellm/claude-sonnet-5
-                - litellm/deepseek-v4-flash-go
-                - litellm/deepseek-v4-flash-direct
-              atlas:
-                - litellm/claude-sonnet-5
-                - litellm/deepseek-v4-flash-go
-                - litellm/deepseek-v4-flash-direct
-              metis:
-                - litellm/claude-sonnet-5
-                - litellm/deepseek-v4-flash-go
-                - litellm/deepseek-v4-flash-direct
-              momus:
-                - litellm/claude-sonnet-5
-                - litellm/deepseek-v4-flash-go
-                - litellm/deepseek-v4-flash-direct
+              prometheus: *claudeSonnetChain
+              atlas: *claudeSonnetChain
+              metis: *claudeSonnetChain
+              momus: *claudeSonnetChain
               oracle:
                 - litellm/claude-fable-5-2
                 - litellm/deepseek-v4-flash-go
                 - litellm/claude-opus-5
                 - litellm/deepseek-v4-flash-direct
-              librarian:
+              librarian: &qwenHaikuChain
                 - litellm/qwen3.6-35b-local
                 - litellm/claude-haiku-4-5
                 - litellm/deepseek-v4-flash-go
                 - litellm/deepseek-v4-flash-direct
-              explore:
-                - litellm/qwen3.6-35b-local
-                - litellm/claude-haiku-4-5
-                - litellm/deepseek-v4-flash-go
-                - litellm/deepseek-v4-flash-direct
-              multimodal-looker:
-                - litellm/claude-sonnet-5
-                - litellm/deepseek-v4-flash-go
-                - litellm/deepseek-v4-flash-direct
-              sisyphus-junior:
-                - litellm/deepseek-v4-flash-go
-                - litellm/claude-haiku-4-5
-                - litellm/deepseek-v4-flash-direct
+              explore: *qwenHaikuChain
+              multimodal-looker: *claudeSonnetChain
+              sisyphus-junior: *deepseekHaikuChain
             categories:
-              quick:
-                - litellm/qwen3.6-35b-local
-                - litellm/claude-haiku-4-5
-                - litellm/deepseek-v4-flash-go
-                - litellm/deepseek-v4-flash-direct
-              deep:
-                - litellm/claude-sonnet-5
-                - litellm/deepseek-v4-flash-go
-                - litellm/deepseek-v4-flash-direct
+              quick: *qwenHaikuChain
+              deep: *claudeSonnetChain
               ultrabrain:
                 - litellm/claude-opus-5
                 - litellm/deepseek-v4-flash-go
                 - litellm/deepseek-v4-flash-direct
-              visual-engineering:
-                - litellm/claude-sonnet-5
-                - litellm/deepseek-v4-flash-go
-                - litellm/deepseek-v4-flash-direct
-              writing:
-                - litellm/claude-sonnet-5
-                - litellm/deepseek-v4-flash-go
-                - litellm/deepseek-v4-flash-direct
+              visual-engineering: *claudeSonnetChain
+              writing: *claudeSonnetChain
 
     # ── Inbound: the tickerlight staging engine's alerts ────────────────
     platforms:

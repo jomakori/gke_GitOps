@@ -76,62 +76,34 @@ litellm:
       routing_strategy: least-busy
       request_timeout: 180
       fallbacks:
-        - strands.summary:
-            - strands.summary-backup
-        - strands.cheap:
-            - strands.cheap-backup
+        - gpt-6-luna:
+            - claude-haiku-5-5
+        - qwen3.6-35b-local:
+            - glm-5.3-flash
       redis_host: os.environ/REDIS_HOST
       redis_port: os.environ/REDIS_PORT
     model_list:
-      - model_name: strands.cheap
+      - model_name: glm-5.3-flash
         litellm_params:
-          model: openai/qwen3.6:35b-131k
-          api_base: http://host.docker.internal:11434/v1
-          api_key: os.environ/OLLAMA_KEY
-          extra_body:
-            reasoning_effort: none
-          timeout: 600
-          max_parallel_requests: 1
-          order: 1
-        model_info:
-          max_input_tokens: 131072
-          max_output_tokens: 32768
-      - model_name: strands.cheap-backup
-        litellm_params:
+          <<: &opencodeGoLane
+            api_base: os.environ/OPENCODE_API_BASE
+            api_key: os.environ/OPENCODE_API_KEY
+            extra_headers:
+              x-opencode-session: "5f1b1e0a-6e3a-4b1d-9c2f-7a2b6e9d0a16"
+              User-Agent: "hermes-litellm/1.0"
           model: openai/glm-5.3-flash
-          api_base: os.environ/OPENCODE_API_BASE
-          api_key: os.environ/OPENCODE_API_KEY
-          extra_headers:
-            x-opencode-session: "5f1b1e0a-6e3a-4b1d-9c2f-7a2b6e9d0a16"
-            User-Agent: "hermes-litellm/1.0"
           order: 1
         model_info:
           input_cost_per_token: 0.00000015
           output_cost_per_token: 0.0000005
           max_input_tokens: 1000000
           max_output_tokens: 131072
-      - model_name: strands.summary
+      - model_name: gpt-6-luna
         litellm_params:
+          <<: *opencodeGoLane
           model: openai/gpt-6-luna
-          api_base: os.environ/OPENCODE_API_BASE
-          api_key: os.environ/OPENCODE_API_KEY
-          extra_headers:
-            x-opencode-session: "5f1b1e0a-6e3a-4b1d-9c2f-7a2b6e9d0a16"
-            User-Agent: "hermes-litellm/1.0"
           order: 1
         model_info:
-          max_input_tokens: 1000000
-          max_output_tokens: 128000
-      - model_name: strands.summary-backup
-        litellm_params:
-          model: openai/claude-haiku-5-5
-          api_base: http://claude-proxy.openagent.svc.cluster.local:4523/v1
-          api_key: os.environ/CLAUDE_PROXY_API_KEY
-          rpm: 60
-          order: 1
-        model_info:
-          input_cost_per_token: 0.0000001
-          output_cost_per_token: 0.0000005
           max_input_tokens: 1000000
           max_output_tokens: 128000
       # Terminal hop: DeepSeek API (direct). Cheap/reliable floor.
@@ -146,12 +118,8 @@ litellm:
           max_output_tokens: 384000
       - model_name: deepseek-v4-flash-go
         litellm_params:
+          <<: *opencodeGoLane
           model: openai/deepseek-v4.1-flash
-          api_base: os.environ/OPENCODE_API_BASE
-          api_key: os.environ/OPENCODE_API_KEY
-          extra_headers:
-            x-opencode-session: "5f1b1e0a-6e3a-4b1d-9c2f-7a2b6e9d0a16"
-            User-Agent: "hermes-litellm/1.0"
           order: 1
         model_info:
           input_cost_per_token: 0.00000015
@@ -161,11 +129,12 @@ litellm:
           max_output_tokens: 384000
       - model_name: claude-opus-5
         litellm_params:
+          <<: &claudeProxyLane
+            api_base: http://claude-proxy.openagent.svc.cluster.local:4523/v1
+            api_key: os.environ/CLAUDE_PROXY_API_KEY
+            order: 1
           model: openai/claude-opus-5
-          api_base: http://claude-proxy.openagent.svc.cluster.local:4523/v1
-          api_key: os.environ/CLAUDE_PROXY_API_KEY
           rpm: 30
-          order: 1
         model_info:
           input_cost_per_token: 0.000005
           output_cost_per_token: 0.000025
@@ -174,11 +143,9 @@ litellm:
           max_output_tokens: 128000
       - model_name: claude-sonnet-5
         litellm_params:
+          <<: *claudeProxyLane
           model: openai/claude-sonnet-5
-          api_base: http://claude-proxy.openagent.svc.cluster.local:4523/v1
-          api_key: os.environ/CLAUDE_PROXY_API_KEY
           rpm: 120
-          order: 1
         model_info:
           input_cost_per_token: 0.000003
           output_cost_per_token: 0.000015
@@ -187,11 +154,9 @@ litellm:
           max_output_tokens: 128000
       - model_name: claude-haiku-4-5
         litellm_params:
+          <<: *claudeProxyLane
           model: openai/claude-haiku-4-5
-          api_base: http://claude-proxy.openagent.svc.cluster.local:4523/v1
-          api_key: os.environ/CLAUDE_PROXY_API_KEY
           rpm: 60
-          order: 1
         model_info:
           input_cost_per_token: 0.000001
           output_cost_per_token: 0.000005
@@ -200,11 +165,9 @@ litellm:
           max_output_tokens: 64000
       - model_name: claude-haiku-5-5
         litellm_params:
+          <<: *claudeProxyLane
           model: openai/claude-haiku-5-5
-          api_base: http://claude-proxy.openagent.svc.cluster.local:4523/v1
-          api_key: os.environ/CLAUDE_PROXY_API_KEY
           rpm: 60
-          order: 1
         model_info:
           input_cost_per_token: 0.0000001
           output_cost_per_token: 0.0000005
@@ -214,11 +177,9 @@ litellm:
 
       - model_name: claude-fable-5-2
         litellm_params:
+          <<: *claudeProxyLane
           model: openai/claude-fable-5-2
-          api_base: http://claude-proxy.openagent.svc.cluster.local:4523/v1
-          api_key: os.environ/CLAUDE_PROXY_API_KEY
           rpm: 30
-          order: 1
         model_info:
           input_cost_per_token: 0.000008
           output_cost_per_token: 0.00004

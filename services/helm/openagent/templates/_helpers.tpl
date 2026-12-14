@@ -126,3 +126,52 @@ initContainer; the hermes image + PVC provide the full toolchain for servers tha
   mountPath: /mcp-verify
   readOnly: true
 {{- end -}}
+
+{{/*
+Pod spec shared by the MCP preflight Job and drift CronJob. Parameters:
+  root           chart root context
+  name           container name
+  mode           gitopsctl mcp verify mode
+  resources      optional container resources map (drift only)
+  envFromComment preserve the preflight-only explanatory comment
+*/}}
+{{- define "openagent.mcpVerifyPodSpec" -}}
+restartPolicy: Never
+securityContext:
+  runAsUser: 10000
+  runAsGroup: 10000
+initContainers:
+  {{- include "openagent.mcpVerifyInitContainers" .root | nindent 2 }}
+containers:
+  - name: {{ .name }}
+    image: "{{ include "openagent.hermesImage" .root }}"
+    imagePullPolicy: {{ (index .root.Values "hermes-agent" "image").pullPolicy }}
+    securityContext:
+      runAsUser: 10000
+      runAsGroup: 10000
+{{- with .resources }}
+    resources:
+      {{- toYaml . | nindent 6 }}
+{{- end }}
+    env:
+      {{- include "openagent.mcpVerifyEnv" .root | nindent 6 }}
+    envFrom:
+{{- if .envFromComment }}
+      # Same secret bundle the gateway gets, so ${MCP_*} / ${PLANE_*}
+      # placeholders resolve exactly as they do at runtime.
+{{- end }}
+      - secretRef:
+          name: openagent-secrets
+    command:
+      - /opt/tools/gitopsctl
+      - mcp
+      - verify
+      - --manifest
+      - /mcp-verify/mcp-manifest
+      - --mode
+      - {{ .mode }}
+    volumeMounts:
+      {{- include "openagent.mcpVerifyMounts" .root | nindent 6 }}
+volumes:
+  {{- include "openagent.mcpVerifyVolumes" .root | nindent 2 }}
+{{- end -}}

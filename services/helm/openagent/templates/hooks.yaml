@@ -172,38 +172,7 @@ spec:
         {{- include "openagent.labels" . | nindent 8 }}
         app.kubernetes.io/component: mcp-preflight
     spec:
-      restartPolicy: Never
-      securityContext:
-        runAsUser: 10000
-        runAsGroup: 10000
-      initContainers:
-        {{- include "openagent.mcpVerifyInitContainers" . | nindent 8 }}
-      containers:
-        - name: preflight
-          image: "{{ include "openagent.hermesImage" . }}"
-          imagePullPolicy: {{ (index .Values "hermes-agent" "image").pullPolicy }}
-          securityContext:
-            runAsUser: 10000
-            runAsGroup: 10000
-          env:
-            {{- include "openagent.mcpVerifyEnv" . | nindent 12 }}
-          envFrom:
-            # Same secret bundle the gateway gets, so ${MCP_*} / ${PLANE_*}
-            # placeholders resolve exactly as they do at runtime.
-            - secretRef:
-                name: openagent-secrets
-          command:
-            - /opt/tools/gitopsctl
-            - mcp
-            - verify
-            - --manifest
-            - /mcp-verify/mcp-manifest
-            - --mode
-            - preflight
-          volumeMounts:
-            {{- include "openagent.mcpVerifyMounts" . | nindent 12 }}
-      volumes:
-        {{- include "openagent.mcpVerifyVolumes" . | nindent 8 }}
+      {{- include "openagent.mcpVerifyPodSpec" (dict "root" . "name" "preflight" "mode" "preflight" "envFromComment" true) | nindent 6 }}
 {{- end }}
 
 ---
@@ -238,38 +207,7 @@ spec:
             {{- include "openagent.labels" . | nindent 12 }}
             app.kubernetes.io/component: mcp-drift
         spec:
-          restartPolicy: Never
-          securityContext:
-            runAsUser: 10000
-            runAsGroup: 10000
-          initContainers:
-            {{- include "openagent.mcpVerifyInitContainers" . | nindent 12 }}
-          containers:
-            - name: drift
-              image: "{{ include "openagent.hermesImage" . }}"
-              imagePullPolicy: {{ (index .Values "hermes-agent" "image").pullPolicy }}
-              securityContext:
-                runAsUser: 10000
-                runAsGroup: 10000
-              resources:
-                {{- toYaml .Values.mcpVerification.cronjob.resources | nindent 16 }}
-              env:
-                {{- include "openagent.mcpVerifyEnv" . | nindent 16 }}
-              envFrom:
-                - secretRef:
-                    name: openagent-secrets
-              command:
-                - /opt/tools/gitopsctl
-                - mcp
-                - verify
-                - --manifest
-                - /mcp-verify/mcp-manifest
-                - --mode
-                - drift
-              volumeMounts:
-                {{- include "openagent.mcpVerifyMounts" . | nindent 16 }}
-          volumes:
-            {{- include "openagent.mcpVerifyVolumes" . | nindent 12 }}
+          {{- include "openagent.mcpVerifyPodSpec" (dict "root" . "name" "drift" "mode" "drift" "resources" .Values.mcpVerification.cronjob.resources) | nindent 10 }}
 {{- end }}
 
 {{- if .Values.hermes.enabled }}
