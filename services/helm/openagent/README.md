@@ -252,7 +252,6 @@ go run ./.assets/scripts/gitopsctl/cmd/gitopsctl mcp verify \
 | stateMaintenance.indexRebuild.resources.requests.cpu | string | `"250m"` |  |
 | stateMaintenance.indexRebuild.resources.requests.memory | string | `"512Mi"` |  |
 | stateMaintenance.indexRebuild.schedule | string | `"30 4 * * *"` |  |
-| storageClass | string | `"local-path"` |  |
 | storageGc.cron.activeDeadlineSeconds | int | `1800` |  |
 | storageGc.cron.claimName | string | `"openagent-hermes-agent"` |  |
 | storageGc.cron.critPercent | int | `85` |  |
@@ -263,6 +262,8 @@ go run ./.assets/scripts/gitopsctl/cmd/gitopsctl mcp verify \
 | storageGc.cron.schedule | string | `"*/15 * * * *"` |  |
 | storageGc.cron.warnPercent | int | `72` |  |
 | storageGc.usedPercentMark | int | `80` |  |
+| tickerlight.mcp.staging.host | string | `"tickerlight-staging.tickerlight-staging.svc.cluster.local"` |  |
+| tickerlight.mcp.staging.port | int | `8090` |  |
 | tools.image.pullPolicy | string | `"IfNotPresent"` |  |
 | tools.image.repository | string | `"ghcr.io/jomakori/gitopsctl"` |  |
 | tools.image.tag | string | `"9506369800ca71f3c24a119460d03985063628f6"` |  |

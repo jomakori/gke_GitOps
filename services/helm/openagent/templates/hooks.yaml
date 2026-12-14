@@ -1,4 +1,10 @@
 {{- if .Values.hermes.enabled }}
+{{- $tl := .Values.tickerlight.mcp.staging -}}
+{{- $hermesMcp := (index .Values "hermes-agent" "config" "mcp_servers") -}}
+{{- $tlUrl := printf "http://%s:%v/mcp" $tl.host $tl.port -}}
+{{- if ne $tlUrl $hermesMcp.trading_staging.url -}}
+{{- fail (printf "tickerlight.mcp.staging (%s) disagrees with hermes-agent.config.mcp_servers.trading_staging.url (%s); -f values are not templated, update both" $tlUrl $hermesMcp.trading_staging.url) -}}
+{{- end }}
 apiVersion: v1
 kind: ConfigMap
 metadata:

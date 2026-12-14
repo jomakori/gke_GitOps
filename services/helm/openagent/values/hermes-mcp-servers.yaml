@@ -236,6 +236,7 @@ hermes-agent:
 
       trading_staging:
         lazy: true
+        # Hardcoded: -f values are not templated and hermes-agent renders config without tpl; keep in sync with tickerlight.mcp.staging.
         url: "http://tickerlight-staging.tickerlight-staging.svc.cluster.local:8090/mcp"
         headers:
           Authorization: "Bearer ${TRADING_MCP_HTTP_TOKEN}"

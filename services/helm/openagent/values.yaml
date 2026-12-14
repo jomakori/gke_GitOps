@@ -1,6 +1,5 @@
 # Global config (injected by Terraform → ArgoCD)
 clusterDomain: "maklab.net"
-storageClass: "local-path"
 dopplerConfig: "svc_openagent"
 namespace: "openagent"
 
@@ -22,6 +21,13 @@ headroom:
 # ── Hermes Agent ────────────────────────────────────────────────────
 hermes:
   enabled: true
+
+# Hermes -> tickerlight MCP peer (one consumer today).
+tickerlight:
+  mcp:
+    staging:
+      host: tickerlight-staging.tickerlight-staging.svc.cluster.local
+      port: 8090
 
 # ── Storage GC gate ─────────────────────────────────────────────────
 storageGc:
