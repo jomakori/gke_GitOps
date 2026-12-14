@@ -15,9 +15,6 @@ tools:
     tag: 9506369800ca71f3c24a119460d03985063628f6
     pullPolicy: IfNotPresent
 
-headroom:
-  enabled: false
-
 # ── Hermes Agent ────────────────────────────────────────────────────
 hermes:
   enabled: true

@@ -14,7 +14,6 @@ Umbrella chart for the openagent stack — LiteLLM gateway, Hermes Agent, Claude
 | Repository | Name | Version |
 |------------|------|---------|
 | file://charts/claude-proxy | claude-proxy | 0.2.0 |
-| file://charts/headroom | headroom | 0.1.0 |
 | oci://ghcr.io/berriai | litellm(litellm-helm) | 1.109.1 |
 | oci://ghcr.io/jyje/hermes-agent-helm | hermes-agent | 1.30.0 |
 
@@ -30,49 +29,39 @@ The umbrella chart that runs the cluster's AI workforce: an LLM gateway, the Her
 | `valkey` (separate app) | `services/helm/valkey` | Shared standalone Valkey cache in its own namespace. The gateway reaches it as `valkey-cache.valkey.svc.cluster.local` for response caching and cross-replica rate-limit/budget state. |
 | `openagent-hermes` | remote OCI dep (Hermes Agent Helm chart) | Hermes Agent gateway — Discord bot + MCP servers. |
 | `claude-proxy` | local subchart (`charts/claude-proxy`) | Claude Pro subscription proxy — OAuth-based, ClusterIP `:4523`. |
-| `headroom` | local subchart (`charts/headroom`) | Prompt compression for the gateway. Called **only** by LiteLLM through the `headroom` `pre_call` guardrail — never registered as an MCP server. |
-| umbrella templates | local (`templates/`) | OMO agent fleet, skills, StackGres, istio gateway, ExternalSecrets. |
+| umbrella templates | local (`templates/`) | Routing, Hermes RBAC, hooks/MCP verification, skills/plugins ConfigMaps, storage GC, ExternalSecrets, VPA. |
+| embedded payloads | local (`files/`) | Skill markdown and responses-proxy source inserted with `.Files.Get`. |
 
 > Chart and image versions are pinned in `Chart.yaml` / `values.yaml` and bumped by Renovate — deliberately not restated here, so this README cannot go stale on a version bump.
 
-Values are split by context under `values/` and loaded by ArgoCD `valueFiles` in order: `values.yaml` (entry scope, tools/GC/VPA/WebUI), `values/litellm.yaml` (gateway), `values/hermes-config.yaml` (Hermes config minus MCP), `values/hermes-mcp-servers.yaml` (MCP server manifest), `values/hermes-agent.yaml` (Hermes workload). Standalone `helm template`/`helm lint`/`helm unittest` need the overlay `-f` files; the repo scripts do this.
-
-### Prompt compression (Headroom)
-
-`headroom` compresses request bodies before they reach a provider. It is wired the documented way — a LiteLLM `pre_call` guardrail (`guardrail: headroom`, `mode: pre_call`, `api_base: http://headroom.openagent.svc.cluster.local:8787`) — and **not** as an MCP server: there is no `headroom` entry in `mcp_servers`, and the guardrail is its only client.
-
-Because that hook is `default_on`, Headroom sits on the critical path of every request, so it must be reachable by LiteLLM and by nothing else. A NetworkPolicy in the subchart enforces that:
-
-| Caller | Allowed | Why |
-|---|---|---|
-| `openagent-litellm` pods (`app.kubernetes.io/name=litellm`, `app.kubernetes.io/instance=<release>`) | yes, TCP 8787 | the guardrail client |
-| node addresses (`headroom.networkPolicy.nodeCIDRs`, default the k3d node subnet) | yes, TCP 8787 | kubelet `/livez`+`/readyz` probes come from the node and cannot be written as a pod selector |
-| anything else | no | denied once the policy selects the pod |
-
-Two things to know before changing it:
-
-- **The policy is load-bearing, not decorative.** k3s runs kube-router's NetworkPolicy controller and it really drops: from a pod in `openagent`, `argo-cd-argocd-redis:6379` (policy admits only argo-cd pods) answers `ECONNREFUSED` while `argocd-server:8080` (policy `ingress: [{}]`) and `istiod:15012` (no policy) connect normally. Istio ambient adds nothing for this pod — no ztunnel sits in its data path.
-- **Adding an ingress peer is a security change.** The peer count is asserted in `tests/headroom_networkpolicy_test.yaml`; a widened policy fails the suite instead of passing review silently.
-
-A shared token is the optional second layer. Create the Doppler key `HEADROOM_API_KEY`, then set `headroom.proxy.auth.enabled=true`: the same value reaches Headroom as `HEADROOM_PROXY_TOKEN` (Secret key ref) and LiteLLM as `HEADROOM_API_KEY` (its documented env fallback, already inherited from `openagent-secrets` through `environmentSecrets`), so the credential exists once. With auth off the chart renders only because the NetworkPolicy is on — disabling both is a render error rather than a silent exposure.
+Values are split by context under `values/` and loaded by ArgoCD `valueFiles` in order: `values.yaml` (entry scope, tools, maintenance, VPA, tickerlight, claude-proxy), `values/litellm.yaml` (gateway), `values/hermes-config.yaml` (Hermes config minus MCP), `values/hermes-mcp-servers.yaml` (MCP server manifest), `values/hermes-agent.yaml` (Hermes workload). Standalone `helm template`/`helm lint`/`helm unittest` need the overlay `-f` files; the repo scripts do this.
 
 ### Chart structure
 
 ```text
 openagent/                       ← umbrella
 ├── charts/
-│   ├── claude-proxy/            ← local subchart (Claude Pro proxy)
-│   └── headroom/                ← local subchart (prompt compression)
+│   └── claude-proxy/            ← local subchart (Claude Pro proxy)
+├── files/
+│   ├── responses-proxy/proxy.ts ← Bun proxy source (.Files.Get)
+│   └── skills/k8s-gitops-context.md ← skill markdown body (.Files.Get)
 ├── templates/                   ← flat manifests (condensed; no subdirs)
 │   ├── apps.yaml                ← hermes API svc, litellm VS, responses-proxy
-│   ├── db.yaml                  ← StackGres SGScript (cluster owned by postgres-operator chart)
-│   ├── hermes.yaml              ← hermes mise config
+│   ├── hermes-rbac.yaml         ← Hermes service account and RBAC
+│   ├── hermes.yaml              ← Hermes workload extras
 │   ├── hooks.yaml               ← MCP manifest CM + preflight Job + drift CronJob
-│   ├── k8s-gitops-context.yaml  ← skill ConfigMap
-│   ├── omo-config.yaml          ← OMO agent fleet (roster, chains, categories)
-│   ├── secrets.yaml             ← ExternalSecrets, GHCR pull secret, litellm/pg creds
-│   └── vpa.yaml                 ← VerticalPodAutoscaler
-├── values.yaml                  ← entry values (scalars, tools, GC, VPA, WebUI)
+│   ├── k8s-gitops-context.yaml  ← skill ConfigMap wrapper (runtimeMode)
+│   ├── responses-proxy-configmap.yaml ← proxy.ts ConfigMap wrapper
+│   ├── responses-proxy-deployment.yaml ← responses-proxy Deployment/Service
+│   ├── secrets.yaml             ← ExternalSecrets, GHCR pull secret
+│   ├── session-deeplink-plugin.yaml ← Hermes session deeplink plugin
+│   ├── state-index-cronjob.yaml ← state.db index maintenance
+│   ├── storage-gc-cronjob.yaml  ← storage GC CronJob
+│   ├── storage-gc.yaml          ← storage GC helpers
+│   ├── trading-guard-plugin.yaml ← trading guard plugin
+│   ├── vpa.yaml                 ← VerticalPodAutoscaler
+│   └── _helpers.tpl             ← shared named templates
+├── values.yaml                  ← entry values (scalars, tools, GC, VPA, tickerlight)
 ├── values/
 │   ├── litellm.yaml             ← LiteLLM gateway values
 │   ├── hermes-config.yaml       ← hermes-agent.config (minus mcp_servers)
@@ -161,14 +150,14 @@ Agent session worktrees accumulate there and their build output dominates them: 
 
 ## Skill Single-Source: k8s-gitops-context
 
-The `k8s-gitops-context` skill body is owned here, in `templates/k8s-gitops-context.yaml`, and rendered for two runtimes via the `runtimeMode` value.
+The `k8s-gitops-context` skill body is owned here, in `files/skills/k8s-gitops-context.md`, and wrapped by `templates/k8s-gitops-context.yaml` for two runtimes via the `runtimeMode` value.
 
 | `runtimeMode` | Rendered For | Path Context | Repo Pair Variant | `Repo Locations` |
 |---------------|--------------|--------------|-------------------|---------------------|
 | `cluster` (default) | In-cluster ConfigMap → hermes workspace memory | `/workspace/repos/...` | GitHub MCP (`github_*` tools) | cluster refs (Doppler/GHCR/Terraform Cloud/Dockerfile), no local abs paths |
 | `local` | opencode workstation (`~/.config/opencode/skills/k8s-gitops-context/SKILL.md`) | `/Users/maklab/...` | `## Repo Pair — LOCAL PATHS` | full refs + local abs paths |
 
-**GitOps repo is the single canonical source.** Edit the skill body in this template; the cluster ConfigMap is rendered by ArgoCD during sync (`runtimeMode: cluster`), and the local opencode workstation copy is a **generated artifact** — never hand-edited.
+**GitOps repo is the single canonical source.** Edit the skill body in `files/skills/k8s-gitops-context.md`; the cluster ConfigMap is rendered by ArgoCD during sync (`runtimeMode: cluster`), and the local opencode workstation copy is a **generated artifact** — never hand-edited.
 
 Regenerate the local copy from the gitops source:
 
@@ -180,7 +169,7 @@ The script runs `helm template --set runtimeMode=local`, extracts `data.k8s-gito
 
 ### Templating gotcha
 
-The skill body is Helm-templated — it carries `runtimeMode` conditionals around the two path-context regions. Because Helm processes the body as a template, any literal Go-template braces you want to DISPLAY inside the skill text must use Helm's `escapeBrace` helper (`lit.Brace` / the two-brace escape idiom). Keep in mind: this README's generated section is itself rendered through helm-docs, so brace-showing examples here are deliberately shown in plain words rather than as raw brace tokens.
+The markdown body lives in `files/skills/k8s-gitops-context.md` and is inserted verbatim with `.Files.Get`; it is not Helm-templated, so it must not contain Go-template braces. The `runtimeMode` if/else and path-context regions stay in `templates/k8s-gitops-context.yaml`.
 
 ## MCP Manifest Verification
 
@@ -223,7 +212,6 @@ go run ./.assets/scripts/gitopsctl/cmd/gitopsctl mcp verify \
 | clusterDomain | string | `"maklab.net"` |  |
 | dopplerConfig | string | `"svc_openagent"` |  |
 | ghcrPullSecret | string | `""` |  |
-| headroom.enabled | bool | `false` |  |
 | hermes.enabled | bool | `true` |  |
 | litellmVirtualService.destination.host | string | `"openagent-litellm.openagent.svc.cluster.local"` |  |
 | litellmVirtualService.destination.port | int | `4000` |  |
