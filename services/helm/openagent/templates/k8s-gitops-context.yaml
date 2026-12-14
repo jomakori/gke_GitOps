@@ -770,7 +770,7 @@ data:
     | atlas | Atlas · Plan Executor | claude-sonnet-5 | deepseek-v4-flash-go → deepseek-v4-flash-direct |
     | metis | Metis · Plan Consultant | claude-sonnet-5 | deepseek-v4-flash-go → deepseek-v4-flash-direct |
     | momus | Momus · Plan Critic | claude-sonnet-5 | deepseek-v4-flash-go → deepseek-v4-flash-direct |
-    | oracle | Oracle · Architecture/Reasoning | claude-opus-5 | kimi-k3.1-pro → deepseek-v4-flash-go → deepseek-v4-flash-direct |
+    | oracle | Oracle · Architecture/Reasoning | claude-fable-5-2 | deepseek-v4-flash-go → claude-opus-5 → deepseek-v4-flash-direct |
     | librarian | Librarian · Research | claude-haiku-4-5 | deepseek-v4-flash-go → deepseek-v4-flash-direct |
     | explore | Explore · Repository Exploration | qwen3.6-35b-local | claude-haiku-4-5 → deepseek-v4-flash-go → deepseek-v4-flash-direct |
     | multimodal-looker | Multimodal-Looker · Multimodal Analysis | claude-sonnet-5 | deepseek-v4-flash-go → deepseek-v4-flash-direct |
@@ -787,7 +787,7 @@ data:
     | visual-engineering | claude-sonnet-5 | deepseek-v4-flash-go → deepseek-v4-flash-direct |
     | writing | claude-sonnet-5 | deepseek-v4-flash-go → deepseek-v4-flash-direct |
 
-    **Pricing** ($/M in/out): `qwen3.6-35b-local` is **$0.00** (0.5s/hop warm, ~23 GB after idle, 131k window); the Claude proxy (flat Max fee) leads reasoning/vision — `claude-opus-5` $5.00/$25.00, `claude-sonnet-5` $3.00/$15.00, `claude-haiku-4-5` $1.00/$5.00, `claude-haiku-5-5` $0.10/$0.50; the Go lane (`deepseek-v4-flash-go` on `deepseek-v4.1-flash` $0.15/$0.60, `mimo-v2.6-flash` $0.14/$0.28, 1M windows) leads the orchestrator chains under a **weekly plan cap** that 429s every Go model at once — hence a non-Go hop always follows; `deepseek-v4-flash-direct` is the floor every chain ends on (no `model_info` → SpendLogs logs $0.00). DeepSeek Pro plus `kimi-k3`/`minimax-m3`/`gemini-3.6-flash`/`qwen3-6-plus` were dropped 2026-09 for cost.
+    **Pricing** ($/M in/out): `qwen3.6-35b-local` is **$0.00** (0.5s/hop warm, ~23 GB after idle, 131k window); the Claude proxy (flat Max fee) leads reasoning/vision — `claude-fable-5-2` $8.00/$40.00 (premium tier, 2026-11-09), `claude-opus-5` $5.00/$25.00, `claude-sonnet-5` $3.00/$15.00, `claude-haiku-4-5` $1.00/$5.00, `claude-haiku-5-5` $0.10/$0.50; the Go lane (`deepseek-v4-flash-go` on `deepseek-v4.1-flash` $0.15/$0.60, `mimo-v2.6-flash` $0.14/$0.28, 1M windows) leads the orchestrator chains under a **weekly plan cap** that 429s every Go model at once — hence a non-Go hop always follows; `deepseek-v4-flash-direct` is the floor every chain ends on (no `model_info` → SpendLogs logs $0.00). DeepSeek Pro plus `kimi-k3`/`minimax-m3`/`gemini-3.6-flash`/`qwen3-6-plus` were dropped 2026-09 for cost.
 
     ### Intent Classification & Routing Gates (Inline, by Sisyphus)
 
@@ -837,11 +837,13 @@ data:
 
     All LLM traffic flows through LiteLLM (`openagent-litellm:4000`). Headroom was planned but never deployed.
 
-    **LiteLLM models** (6 configured):
+    **LiteLLM models** (8 configured):
     | Model Name | Backend | API Key |
     |------------|---------|---------|
     | qwen3.6-35b-local | openai-compat → Ollama `qwen3.6:35b-131k` on the Mac host (MLX) | OLLAMA_KEY |
     | deepseek-v4-flash-direct | deepseek (native) | DEEPSEEK_API_KEY |
+    | deepseek-v4-flash-go | openai (OpenCode Go) | OPENCODE_API_KEY |
+    | claude-fable-5-2 | openai (claude-proxy) | CLAUDE_PROXY_API_KEY |
     | claude-opus-5 | openai (claude-proxy) | CLAUDE_PROXY_API_KEY |
     | claude-sonnet-5 | openai (claude-proxy) | CLAUDE_PROXY_API_KEY |
     | claude-haiku-4-5 | openai (claude-proxy) | CLAUDE_PROXY_API_KEY |
