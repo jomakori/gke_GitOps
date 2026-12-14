@@ -1,0 +1,37 @@
+suite: state index rebuild — separate pod, idempotent, memory-bounded
+# The rebuild used to run inside the gateway container. Three properties make that
+# regression impossible to reintroduce silently: it must stay a Job of its own, it
+# must refuse to rerun after success, and its memory limit must not be shrunk back
+# to something the gateway's cgroup could survive anyway.
+templates:
+  - templates/state-index-cronjob.yaml
+release:
+  name: openagent
+  namespace: openagent
+tests:
+  - it: is a CronJob that cannot run two rebuilds at once
+    asserts:
+      - isKind:
+          of: CronJob
+        documentSelector:
+          path: metadata.name
+          value: openagent-state-index
+      - equal:
+          path: spec.concurrencyPolicy
+          value: Forbid
+  - it: exits before rebuilding when the done marker exists
+    asserts:
+      - matchRegex:
+          path: spec.jobTemplate.spec.template.spec.containers[0].command[2]
+          pattern: "if \\[ -f /opt/data/\\.fts-v23-done \\]; then"
+      - matchRegex:
+          path: spec.jobTemplate.spec.template.spec.containers[0].command[2]
+          pattern: "hermes sessions optimize-storage --yes --force"
+  - it: carries its own memory budget on the gateway's volume
+    asserts:
+      - equal:
+          path: spec.jobTemplate.spec.template.spec.containers[0].resources.limits.memory
+          value: 6Gi
+      - equal:
+          path: spec.jobTemplate.spec.template.spec.volumes[0].persistentVolumeClaim.claimName
+          value: openagent-hermes-agent
