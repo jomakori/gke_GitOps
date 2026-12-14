@@ -28,4 +28,10 @@ helm dependency update . >/dev/null
 # (root additionalProperties: false, no `global`) and would reject the key Helm
 # injects during parent-value coalescing. helm >= 3.16 exposes the flag, so no
 # tgz patching is needed.
-helm unittest . --skip-schema-validation
+# Pass the split values overlays so tests render with the same inputs as ArgoCD.
+VALUES_ARGS=()
+for f in "$CHART_DIR"/values/*.yaml; do
+  VALUES_ARGS+=(-v "$f")
+done
+
+helm unittest . --skip-schema-validation "${VALUES_ARGS[@]}"

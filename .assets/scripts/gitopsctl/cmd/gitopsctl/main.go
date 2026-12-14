@@ -59,7 +59,7 @@ usage:
                                            if/range/with/define/block actions (default PATH=.)
   gitopsctl validate litellm-config [--values PATH]
                                            check the openagent LiteLLM model list for per-model
-                                           cache keys (default PATH=services/helm/openagent/values.yaml)
+                                           cache keys (default PATH=services/helm/openagent/values/litellm.yaml)
   gitopsctl check values-reachability [CHART_DIR]...
                                            fail on values.yaml keys no dependency or template reads
                                            (default: every chart in the repo)
@@ -282,7 +282,7 @@ func cmdValidate(args []string) {
 	switch args[0] {
 	case "litellm-config":
 		fs := flag.NewFlagSet("litellm-config", flag.ExitOnError)
-		values := fs.String("values", "services/helm/openagent/values.yaml", "chart values.yaml to check")
+		values := fs.String("values", "services/helm/openagent/values/litellm.yaml", "chart values file to check")
 		_ = fs.Parse(args[1:])
 		if fs.NArg() > 0 {
 			log.Printf("validate litellm-config: unexpected argument %q (use --values)", fs.Arg(0))

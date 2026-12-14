@@ -75,6 +75,16 @@ for dir in "${helm_dirs[@]}"; do
     echo "  → using $dir/.ci-values.yaml"
     extra_values=(-f "$dir/.ci-values.yaml")
   fi
+  # Charts with per-context overlays under values/ (ArgoCD valueFiles) load
+  # them here so lint/template see the same inputs as the cluster.
+  if [[ -d "$dir/values" ]]; then
+    for vf in "$dir"/values/*.yaml; do
+      if [[ -f "$vf" ]]; then
+        echo "  → using $vf"
+        extra_values+=(-f "$vf")
+      fi
+    done
+  fi
 
   # Run helm dependency update (pulls OCI charts, links file:// deps)
   if [[ -f "$dir/Chart.yaml" ]]; then

@@ -136,15 +136,22 @@ func topLevelKeys(valuesText string) []string {
 	return keys
 }
 
+// valuesFiles returns the chart's values.yaml plus any per-context overlays
+// under values/*.yaml, in deterministic order.
+func valuesFiles(chartDir string) []string {
+	files := []string{filepath.Join(chartDir, "values.yaml")}
+	extra, err := filepath.Glob(filepath.Join(chartDir, "values", "*.yaml"))
+	if err == nil {
+		sort.Strings(extra)
+		files = append(files, extra...)
+	}
+	return files
+}
+
 // CheckChart reports values keys that can never reach a dependency or template.
 func CheckChart(chartDir, repoRoot string) []string {
 	chartFile := filepath.Join(chartDir, "Chart.yaml")
-	valuesFile := filepath.Join(chartDir, "values.yaml")
 	chartText, err := os.ReadFile(chartFile)
-	if err != nil {
-		return nil
-	}
-	valuesText, err := os.ReadFile(valuesFile)
 	if err != nil {
 		return nil
 	}
@@ -177,24 +184,34 @@ func CheckChart(chartDir, repoRoot string) []string {
 	}
 
 	problems := []string{}
-	for _, key := range topLevelKeys(string(valuesText)) {
-		if routable[key] || refs[key] || allowedAlways[key] {
+	for _, valuesFile := range valuesFiles(chartDir) {
+		valuesText, err := os.ReadFile(valuesFile)
+		if err != nil {
 			continue
 		}
-		if condRoots[key] {
+		relValues, err := filepath.Rel(chartDir, valuesFile)
+		if err != nil {
+			relValues = valuesFile
+		}
+		for _, key := range topLevelKeys(string(valuesText)) {
+			if routable[key] || refs[key] || allowedAlways[key] {
+				continue
+			}
+			if condRoots[key] {
+				problems = append(problems, fmt.Sprintf(
+					"%s: %s top-level key '%s' is used as a `condition:` root "+
+						"but is not a dependency name/alias (%s) - the subchart "+
+						"never receives it. Nest these values under one of %s "+
+						"and point `condition:` at the same key.",
+					rel, relValues, key, pyList(append([]string{}, routableNames...)), pyList(append([]string{}, routableNames...))))
+				continue
+			}
 			problems = append(problems, fmt.Sprintf(
-				"%s: values.yaml top-level key '%s' is used as a `condition:` root "+
-					"but is not a dependency name/alias (%s) - the subchart "+
-					"never receives it. Nest these values under one of %s "+
-					"and point `condition:` at the same key.",
-				rel, key, pyList(append([]string{}, routableNames...)), pyList(append([]string{}, routableNames...))))
-			continue
+				"%s: %s top-level key '%s' reaches nothing - it is not a "+
+					"dependency name/alias (%s) and no template references "+
+					"`.Values.%s`. Values here are dead config.",
+				rel, relValues, key, pyList(append([]string{}, routableNames...)), key))
 		}
-		problems = append(problems, fmt.Sprintf(
-			"%s: values.yaml top-level key '%s' reaches nothing - it is not a "+
-				"dependency name/alias (%s) and no template references "+
-				"`.Values.%s`. Values here are dead config.",
-			rel, key, pyList(append([]string{}, routableNames...)), key))
 	}
 	return problems
 }

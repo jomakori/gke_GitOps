@@ -54,13 +54,13 @@ func TestCacheKeysInModelParamsAreReported(t *testing.T) {
 // The chart that shipped the incident must stay clean, so the exact regression
 // is covered rather than only a synthetic fixture.
 func TestOpenagentValuesAreClean(t *testing.T) {
-	path := filepath.Join("..", "..", "..", "..", "services", "helm", "openagent", "values.yaml")
+	path := filepath.Join("..", "..", "..", "..", "services", "helm", "openagent", "values", "litellm.yaml")
 	if _, err := os.Stat(path); err != nil {
 		t.Skipf("chart values not reachable from the module: %v", err)
 	}
 	violations, scanned := CheckCacheKeysInModelParams(path)
 	if len(violations) != 0 {
-		t.Fatalf("openagent values.yaml has %d violation(s): %v", len(violations), violations)
+		t.Fatalf("openagent litellm values have %d violation(s): %v", len(violations), violations)
 	}
 	if scanned == 0 {
 		t.Error("scanned 0 model entries — the walk found no model_list, so the check is inert")

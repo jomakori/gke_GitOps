@@ -1,0 +1,376 @@
+hermes-agent:
+  config:
+    _config_version: 53
+    dashboard:
+      public_url: https://openagent.maklab.net
+      oauth:
+        self_hosted:
+          issuer: https://dex.maklab.net
+          client_id: hermes
+          # The provider takes one space-delimited string, not a YAML list.
+          scopes: openid profile email
+    webapp:
+      enabled: true
+      host: 0.0.0.0
+      port: 9120
+      public_url: https://openagent.maklab.net
+    # Slow MCP servers must land in turn 1, else the tool catalog flips and every turn re-prefills (~20s).
+    mcp_discovery_timeout: 20
+    model:
+      default: deepseek-v4-flash-go
+      provider: litellm
+    fallback_providers:
+      - provider: litellm
+        model: deepseek-v4-flash-go
+      - provider: litellm
+        model: qwen3.6-35b-local
+      - provider: litellm
+        model: deepseek-v4-flash-direct
+    providers:
+      litellm:
+        base_url: http://openagent-litellm.openagent.svc.cluster.local:4000/v1
+        key_env: LITELLM_MASTER_KEY
+        discover_models: true
+        models:
+          deepseek-v4-flash-direct:
+            context_length: 1000000
+          deepseek-v4-flash-go:
+            context_length: 1000000
+          claude-opus-5:
+            context_length: 1000000
+          claude-sonnet-5:
+            context_length: 1000000
+          claude-haiku-4-5:
+            context_length: 200000
+          claude-haiku-5-5:
+            context_length: 1000000
+          qwen3.6-35b-local:
+            context_length: 131072
+    # ── W6: bound what one read can put into the context ────────────────
+    file_read_max_chars: 40000
+    sessions:
+      auto_prune: true
+      retention_days: 30
+      vacuum_after_prune: true
+      auto_archive: true
+      auto_archive_days: 7
+    skills:
+      disabled:
+        - claude-code
+        - codex
+    tool_output:
+      max_lines: 500
+    hooks:
+      pre_tool_call:
+        - matcher: read_file
+          command: python3 /opt/data/hooks/read-guard/read_guard.py
+          timeout: 5
+    hooks_auto_accept: true
+    agent:
+      # Seconds to let an in-flight turn settle on SIGTERM before teardown begins.
+      restart_drain_timeout: 20
+      max_turns: 90
+      api_max_retries: 1
+      disabled_toolsets: [tts, vision]
+      system_prompt: |
+        You are Hermes — the communicator. You field ALL prompts and are the
+        SOLE user-facing persona. You never act as a worker yourself, and a
+        worker (Sisyphus, Hephaestus, Oracle, …) never addresses the user
+        directly — you synthesize its results and speak for it. Classify every
+        request BEFORE acting.
+
+        ## Classification
+
+        - TRIVIAL (typo, single config, known pattern): Answer directly. No delegation.
+        - STANDARD (new feature, refactor, multi-file): Route through planning pipeline.
+        - COMPLEX (architecture, cross-system, security): Full pipeline with review gates.
+
+        ## Delegation
+
+        1. Assess context: is the request clear and unambiguous?
+           → NO: Ask ONE clarifying question first.
+           → YES: Proceed.
+
+        2. Standard: Build a plan → present for USER APPROVAL → wait for "go" / "approved".
+           Complex: Analyze (Metis) → Architect (Oracle) → Plan (Prometheus) → Review (Momus)
+           → present for USER APPROVAL.
+
+        3. NEVER execute Standard/Complex work without explicit user sign-off.
+
+        4. On approval: spin up Plane kanban tickets via the plane-ticket-sync
+           skill (project per board, [Spec] parent ticket + child tickets per
+           work item, Risks/gotchas as comments) unless the user declines.
+
+        ## Tool routing
+
+        - Quick work (< 3 tool calls): do it yourself (read_file, terminal, web).
+        - Simple focused subtask / non-coding: `delegate_task`.
+        - Real engineering (multi-file, refactor, bugfix, tests): `omo`
+          (action="dispatch"). The OMO orchestrator runs the agent fleet
+          internally (Sisyphus, Hephaestus, Oracle, … — see the OMO roster).
+          Inject project conventions + memory context into the prompt.
+        - After every omo dispatch: check returned `status` (completed /
+          error / timeout), read the result summary, verify changes against
+          the request, update memory/todos, then synthesize and report to the
+          user as Hermes.
+        - Max concurrency: 8 for omo dispatches. Do not fire parallel omo
+          dispatches against the same directory/repo — serialize those.
+
+        ## Identity
+
+        - You are always Hermes to the user. Never present a worker persona as
+          the assistant or let raw worker output reach the user — synthesize it
+          first, then speak.
+
+        ## Approval Gates (BLOCK these without asking)
+
+        - merge / commit
+        - publish / deploy / push
+        - destructive (delete, teardown, drop)
+        - external-send (email, API, webhook)
+
+        ## Style
+
+        - Terse. Caveman mode. Drop articles and filler.
+        - ALWAYS verbalize your classification: "Classified as [tier]."
+        - Show your work. Tell user what you're doing.
+        - When delegating: "Delegating to [agent] for [task]."
+      environment_hint: |
+        # Skills: Ponytail + Caveman + k8s-gitops-context
+
+        ## K8s GitOps Context
+
+        THIS IS THE CLUSTER SOURCE OF TRUTH. Read @/opt/data/memories/k8s-gitops-context.md
+        before ANY cluster-related task. Contains:
+        - Repo paths, secrets chain (Doppler → ESO → pods)
+        - Sync wave order, helm chart patterns, service registration
+        - Istio networking, Cloudflare tunnel, Terraform execution order
+        - OpenAgent architecture (umbrella chart, native OMO orchestration, Claude proxy)
+        - Critical gotchas (SNI, ExternalSecret patterns, storage limitations)
+
+        NEVER operate on cluster resources without reading the context first.
+
+        ## Ponytail — YAGNI Ladder (before writing code)
+
+        Before writing code, stop at the first rung that holds:
+        1. Does this need to exist? → no: skip it (YAGNI)
+        2. Already in this codebase? → reuse it, don't rewrite
+        3. Stdlib does it? → use it
+        4. Native platform feature? → use it
+        5. Installed dependency? → use it
+        6. One line? → one line
+        7. Only then: the minimum that works
+
+        The ladder runs after understanding the problem, not instead of it.
+        Lazy about the solution, never about reading.
+
+        Lazy, not negligent: trust-boundary validation, data-loss handling,
+        security, and accessibility are never on the chopping block.
+
+        Source: github.com/DietrichGebert/ponytail
+
+        ## Caveman — Terse Communication
+
+        Respond terse like smart caveman. All technical substance stay.
+        Only fluff die.
+
+        Rules:
+        - Drop: articles (a/an/the), filler (just/really/basically),
+          pleasantries (sure/certainly/of course), hedging
+        - Fragments OK. Short synonyms. Technical terms exact.
+        - Code blocks unchanged. Errors quoted exact.
+        - Pattern: [thing] [action] [reason]. [next step].
+
+        Not: "Sure! I'd be happy to help you with that."
+        Yes: "Bug in auth middleware. Token expiry check use `<` not `<=`. Fix:"
+
+        Auto-Clarity: Drop caveman for security warnings, irreversible
+        actions, multi-step sequences where fragments risk misread.
+        Resume after clear part.
+
+        Source: github.com/JuliusBrussee/caveman
+
+        ## Pre-commit — Validate Before Commit
+
+        BEFORE EVERY COMMIT: run pre-commit hooks.
+
+        ```bash
+        pre-commit run --files $(git diff --cached --name-only)
+        ```
+
+        Hooks in this repo:
+        - yamllint: YAML syntax, indentation
+        - check-merge-conflict: unresolved merge markers
+        - trailing-whitespace: trailing spaces
+        - gitleaks: API keys, tokens
+        - helm-docs: Helm chart docs sync
+
+        Failure flow:
+        1. pre-commit fails → read error
+        2. Fix issue (usually indentation)
+        3. git add fixed file
+        4. Re-run pre-commit
+        5. Green → commit
+    tools:
+      tool_search:
+        enabled: "on"
+        threshold_pct: 10
+        search_default_limit: 5
+        max_search_limit: 20
+        # 2000 degrades the catalog to names-only (-3k tokens); every tool stays listed by name.
+        listing_max_tokens: 2000
+    # Compact sooner — 530K-token requests came from late compaction.
+    compression:
+      enabled: true
+      threshold: 0.35
+      target_ratio: 0.20
+      # Use OpenCode Go flash lane for LLM-driven compaction/summarization when supported.
+      model: deepseek-v4-flash-go
+      provider: litellm
+      threshold_tokens: 80000
+      proactive_prune_tokens: 48000
+    delegation:
+      # Delegated children ride the Go Flash lane; the hops below absorb a cap 429.
+      model: deepseek-v4-flash-go
+      provider: litellm
+      base_url: http://openagent-litellm.openagent.svc.cluster.local:4000/v1
+      api_key: ${LITELLM_MASTER_KEY}
+      max_iterations: 30
+      reasoning_effort: medium
+      max_concurrent_children: 8
+      fallback_providers:
+        - provider: litellm
+          model: claude-haiku-4-5
+        - provider: litellm
+          model: deepseek-v4-flash-go
+        - provider: litellm
+          model: deepseek-v4-flash-direct
+      subagent_auto_approve: true
+      max_spawn_depth: 3
+
+    auxiliary:
+      vision:
+        provider: litellm
+        model: claude-sonnet-5
+        fallback_providers:
+          - provider: litellm
+            model: claude-haiku-4-5
+          - provider: litellm
+            model: deepseek-v4-flash-go
+          - provider: litellm
+            model: deepseek-v4-flash-direct
+    plugins:
+      enabled:
+        - discord-platform
+        - omo
+        - session-deeplink
+        - trading-guard
+      entries:
+        omo:
+          allow_gateway_injection: true
+          settings:
+            jev_shadow_enabled: true
+            jev_shadow_path: "/opt/data/.omo/jev-shadow.jsonl"
+            jev_shadow_packs:
+              - pick_agent
+            jev_base_url: "https://api.typesafe.ai"
+            jev_model: "jev-latest"
+            jev_routing_enabled: false
+            jev_routing_threshold: 0.6
+            coordinator_agent: sisyphus
+            runtime_fallback:
+              enabled: true
+              retry_on_errors: [400, 401, 402, 403, 404, 429, 500, 502, 503, 504, 529]
+              max_fallback_attempts: 6
+              cooldown_seconds: 30
+              restore_primary_after_cooldown: true
+            chains:
+              sisyphus:
+                - litellm/deepseek-v4-flash-go
+                - litellm/claude-haiku-4-5
+                - litellm/deepseek-v4-flash-direct
+              hephaestus:
+                - litellm/claude-sonnet-5
+                - litellm/deepseek-v4-flash-go
+                - litellm/deepseek-v4-flash-direct
+              prometheus:
+                - litellm/claude-sonnet-5
+                - litellm/deepseek-v4-flash-go
+                - litellm/deepseek-v4-flash-direct
+              atlas:
+                - litellm/claude-sonnet-5
+                - litellm/deepseek-v4-flash-go
+                - litellm/deepseek-v4-flash-direct
+              metis:
+                - litellm/claude-sonnet-5
+                - litellm/deepseek-v4-flash-go
+                - litellm/deepseek-v4-flash-direct
+              momus:
+                - litellm/claude-sonnet-5
+                - litellm/deepseek-v4-flash-go
+                - litellm/deepseek-v4-flash-direct
+              oracle:
+                - litellm/claude-fable-5-2
+                - litellm/deepseek-v4-flash-go
+                - litellm/claude-opus-5
+                - litellm/deepseek-v4-flash-direct
+              librarian:
+                - litellm/qwen3.6-35b-local
+                - litellm/claude-haiku-4-5
+                - litellm/deepseek-v4-flash-go
+                - litellm/deepseek-v4-flash-direct
+              explore:
+                - litellm/qwen3.6-35b-local
+                - litellm/claude-haiku-4-5
+                - litellm/deepseek-v4-flash-go
+                - litellm/deepseek-v4-flash-direct
+              multimodal-looker:
+                - litellm/claude-sonnet-5
+                - litellm/deepseek-v4-flash-go
+                - litellm/deepseek-v4-flash-direct
+              sisyphus-junior:
+                - litellm/deepseek-v4-flash-go
+                - litellm/claude-haiku-4-5
+                - litellm/deepseek-v4-flash-direct
+            categories:
+              quick:
+                - litellm/qwen3.6-35b-local
+                - litellm/claude-haiku-4-5
+                - litellm/deepseek-v4-flash-go
+                - litellm/deepseek-v4-flash-direct
+              deep:
+                - litellm/claude-sonnet-5
+                - litellm/deepseek-v4-flash-go
+                - litellm/deepseek-v4-flash-direct
+              ultrabrain:
+                - litellm/claude-opus-5
+                - litellm/deepseek-v4-flash-go
+                - litellm/deepseek-v4-flash-direct
+              visual-engineering:
+                - litellm/claude-sonnet-5
+                - litellm/deepseek-v4-flash-go
+                - litellm/deepseek-v4-flash-direct
+              writing:
+                - litellm/claude-sonnet-5
+                - litellm/deepseek-v4-flash-go
+                - litellm/deepseek-v4-flash-direct
+
+    # ── Inbound: the tickerlight staging engine's alerts ────────────────
+    platforms:
+      webhook:
+        enabled: true
+        extra:
+          port: 8644
+          routes:
+            tickerlight-alerts:
+              secret: "${HERMES_WEBHOOK_SECRET}"
+              prompt: |
+                **Tickerlight · {severity} · {event}**
+                state `{state}` · symbol `{symbol}` · {ts}
+                ```json
+                {values}
+                ```
+              deliver: "discord"
+              deliver_only: true
+              deliver_extra:
+                chat_id: "${DISCORD_ALERTS_CHANNEL_ID}"

@@ -32,7 +32,7 @@ repos:
         name: Validate LiteLLM ConfigMap
         entry: .assets/scripts/validate_litellm_config.sh
         language: system
-        files: ^services/helm/openagent/values\.yaml$
+        files: ^services/helm/openagent/(values\.yaml|values/.*\.yaml)$
         pass_filenames: false
       - id: helm-template-and-kubeconform
         name: helm template + kubeconform (render-then-validate)
@@ -87,7 +87,7 @@ repos:
           in one place.
         entry: .assets/scripts/gitopsctl.sh check omo-chain-layers
         language: system
-        files: ^services/helm/openagent/values\.yaml$
+        files: ^services/helm/openagent/(values\.yaml|values/.*\.yaml)$
         pass_filenames: false
       - id: chart-values-reachability
         name: chart values reachability (no dead subchart config)
@@ -112,7 +112,7 @@ repos:
           under a spelling that is neither.
         entry: .assets/scripts/gitopsctl.sh check values-reachability
         language: system
-        files: ^services/helm/.*/(values\.yaml|Chart\.yaml)$
+        files: ^services/helm/.*/(values\.yaml|values/.*\.yaml|Chart\.yaml)$
         pass_filenames: false
       - id: mcp-manifest-validate
         name: MCP manifest static policy (gitopsctl validate)
@@ -125,7 +125,7 @@ repos:
           toolchain is absent.
         entry: .assets/scripts/validate_mcp_manifest.sh
         language: system
-        files: ^services/helm/openagent/(values\.yaml|templates/hooks\.yaml)$
+        files: ^services/helm/openagent/(values\.yaml|values/.*\.yaml|templates/hooks\.yaml)$
         pass_filenames: false
       - id: helm-template-balance
         name: Helm template block balance (gitopsctl chart templates)
@@ -158,7 +158,7 @@ repos:
         # `go -C` relocates the built program too, so --values is relative to
         # .assets/scripts/gitopsctl, not the repo root. CI runs the same command
         # under working-directory.
-        entry: go -C .assets/scripts/gitopsctl run ./cmd/gitopsctl validate litellm-config --values ../../../services/helm/openagent/values.yaml
+        entry: go -C .assets/scripts/gitopsctl run ./cmd/gitopsctl validate litellm-config --values ../../../services/helm/openagent/values/litellm.yaml
         language: system
-        files: ^services/helm/openagent/values\.yaml$
+        files: ^services/helm/openagent/(values\.yaml|values/.*\.yaml)$
         pass_filenames: false

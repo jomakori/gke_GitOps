@@ -260,7 +260,7 @@ func ExecuteLitellmConfig(args []string) int {
 	// Validation 7 — values-level, so it runs whether or not a ConfigMap renders.
 	if valuesPath == "" {
 		if root, err := RepoRoot(); err == nil {
-			valuesPath = root + "/services/helm/openagent/values.yaml"
+			valuesPath = root + "/services/helm/openagent/values/litellm.yaml"
 		}
 	}
 	r.Section("Validation 7: prisma-migration Job disabled (upstream leak)")

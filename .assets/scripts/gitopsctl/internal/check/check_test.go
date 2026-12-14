@@ -49,6 +49,29 @@ deadKey: 1
 	}
 }
 
+func TestCheckChartScansOverlayValues(t *testing.T) {
+	root := t.TempDir()
+	write(t, filepath.Join(root, ".pre-commit-config.yaml"), "repos: []\n")
+	chart := filepath.Join(root, "services/helm/demo")
+	write(t, filepath.Join(chart, "Chart.yaml"), `apiVersion: v2
+name: demo
+dependencies:
+  - name: stackgres-operator
+    version: 1.0.0
+`)
+	write(t, filepath.Join(chart, "values.yaml"), "stackgres-operator:\n  createAdminSecret: true\n")
+	write(t, filepath.Join(chart, "values/litellm.yaml"), "stackgres-operator:\n  enabled: true\n")
+	write(t, filepath.Join(chart, "values/dead.yaml"), "deadOverlayKey: 1\n")
+
+	problems := CheckChart(chart, root)
+	if len(problems) != 1 {
+		t.Fatalf("want 1 problem, got %d: %v", len(problems), problems)
+	}
+	if !strings.Contains(problems[0], "values/dead.yaml") || !strings.Contains(problems[0], "'deadOverlayKey'") {
+		t.Errorf("problem should name the overlay file and key: %s", problems[0])
+	}
+}
+
 func TestFindChainViolations(t *testing.T) {
 	body := `hermes-agent:
   config:
