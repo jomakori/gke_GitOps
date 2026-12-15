@@ -43,7 +43,7 @@ litellm:
   image:
     repository: ghcr.io/berriai/litellm
     # Immutable: upstream republishes `main-stable`, and IfNotPresent keeps one cached build per node.
-    tag: "1.113.0@sha256:fa0193a7d76e0c23df25d7dc1012724a18e833267242572001a7b470f4e1c982"
+    tag: "1.113.4@sha256:81d3e9bd0f7f2009b8da0fcf2c047f8b83b1dabbd040e62db613cb43ea597bed"
     pullPolicy: IfNotPresent
   service:
     port: 4000
