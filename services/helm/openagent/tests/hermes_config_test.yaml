@@ -37,3 +37,29 @@ tests:
         documentSelector:
           path: metadata.name
           value: openagent-hermes-agent-config
+  - it: caps the browser Chromium heap and renderer count
+    asserts:
+      - matchRegex:
+          path: data["config.yaml"]
+          pattern: "(?m)^browser:$"
+        documentSelector:
+          path: metadata.name
+          value: openagent-hermes-agent-config
+      - matchRegex:
+          path: data["config.yaml"]
+          pattern: "(?m)^  chromium_args:$"
+        documentSelector:
+          path: metadata.name
+          value: openagent-hermes-agent-config
+      - matchRegex:
+          path: data["config.yaml"]
+          pattern: "--max-old-space-size=2048"
+        documentSelector:
+          path: metadata.name
+          value: openagent-hermes-agent-config
+      - matchRegex:
+          path: data["config.yaml"]
+          pattern: "--renderer-process-limit=2"
+        documentSelector:
+          path: metadata.name
+          value: openagent-hermes-agent-config
