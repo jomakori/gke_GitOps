@@ -236,8 +236,6 @@ services:
     parameters:
       - name: clusterDomain
         value: "{{ .Values.clusterDomain }}"
-      - name: storageClass
-        value: "{{ .Values.storageClass }}"
     dopplerConfig: "svc_openagent"
     gateways:
       enable_private: true
