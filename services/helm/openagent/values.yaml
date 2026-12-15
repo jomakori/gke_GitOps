@@ -13,7 +13,7 @@ ghcrPullSecret: ""
 tools:
   image:
     repository: ghcr.io/jomakori/gitopsctl
-    tag: a15849511e523eee4a8bab269742bd6890eee609
+    tag: cb3b212b08dc6b181179c07ffab70dc88500cdf1
     pullPolicy: IfNotPresent
 
 headroom:

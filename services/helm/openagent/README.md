@@ -265,7 +265,7 @@ go run ./.assets/scripts/gitopsctl/cmd/gitopsctl mcp verify \
 | storageGc.usedPercentMark | int | `80` |  |
 | tools.image.pullPolicy | string | `"IfNotPresent"` |  |
 | tools.image.repository | string | `"ghcr.io/jomakori/gitopsctl"` |  |
-| tools.image.tag | string | `"a15849511e523eee4a8bab269742bd6890eee609"` |  |
+| tools.image.tag | string | `"cb3b212b08dc6b181179c07ffab70dc88500cdf1"` |  |
 | vpa.enabled | bool | `true` |  |
 | vpa.targets[0].containers[0].controlledValues | string | `"RequestsOnly"` |  |
 | vpa.targets[0].containers[0].maxCpu | string | `"3"` |  |
