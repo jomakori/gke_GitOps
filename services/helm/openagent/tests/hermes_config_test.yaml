@@ -37,29 +37,17 @@ tests:
         documentSelector:
           path: metadata.name
           value: openagent-hermes-agent-config
-  - it: caps the browser Chromium heap and renderer count
+  - it: disables the native browser toolset so browser work uses obscura MCP only
     asserts:
       - matchRegex:
           path: data["config.yaml"]
-          pattern: "(?m)^browser:$"
+          pattern: "(?m)^  disabled_toolsets:$"
         documentSelector:
           path: metadata.name
           value: openagent-hermes-agent-config
       - matchRegex:
           path: data["config.yaml"]
-          pattern: "(?m)^  chromium_args:$"
-        documentSelector:
-          path: metadata.name
-          value: openagent-hermes-agent-config
-      - matchRegex:
-          path: data["config.yaml"]
-          pattern: "--max-old-space-size=2048"
-        documentSelector:
-          path: metadata.name
-          value: openagent-hermes-agent-config
-      - matchRegex:
-          path: data["config.yaml"]
-          pattern: "--renderer-process-limit=2"
+          pattern: "(?m)^  - browser$"
         documentSelector:
           path: metadata.name
           value: openagent-hermes-agent-config

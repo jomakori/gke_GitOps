@@ -14,10 +14,6 @@ hermes-agent:
       host: 0.0.0.0
       port: 9120
       public_url: https://openagent.maklab.net
-    browser:
-      chromium_args:
-        - "--js-flags=--max-old-space-size=2048"
-        - "--renderer-process-limit=2"
     # Slow MCP servers must land in turn 1, else the tool catalog flips and every turn re-prefills (~20s).
     mcp_discovery_timeout: 20
     model:
@@ -75,7 +71,7 @@ hermes-agent:
       restart_drain_timeout: 20
       max_turns: 90
       api_max_retries: 1
-      disabled_toolsets: [tts, vision]
+      disabled_toolsets: [tts, vision, browser]
       system_prompt: |
         You are Hermes — the communicator. You field ALL prompts and are the
         SOLE user-facing persona. You never act as a worker yourself, and a
