@@ -24,6 +24,8 @@ The umbrella chart that runs the cluster's AI workforce: an LLM gateway, the Her
 
 > Chart and image versions are pinned in `Chart.yaml` / `values.yaml` and bumped by Renovate — deliberately not restated here, so this README cannot go stale on a version bump.
 
+Values are split by context under `values/` and loaded by ArgoCD `valueFiles` in order: `values.yaml` (entry scope, tools/GC/VPA/WebUI), `values/litellm.yaml` (gateway), `values/hermes-config.yaml` (Hermes config minus MCP), `values/hermes-mcp-servers.yaml` (MCP server manifest), `values/hermes-agent.yaml` (Hermes workload). Standalone `helm template`/`helm lint`/`helm unittest` need the overlay `-f` files; the repo scripts do this.
+
 ### Prompt compression (Headroom)
 
 `headroom` compresses request bodies before they reach a provider. It is wired the documented way — a LiteLLM `pre_call` guardrail (`guardrail: headroom`, `mode: pre_call`, `api_base: http://headroom.openagent.svc.cluster.local:8787`) — and **not** as an MCP server: there is no `headroom` entry in `mcp_servers`, and the guardrail is its only client.
@@ -59,7 +61,12 @@ openagent/                       ← umbrella
 │   ├── omo-config.yaml          ← OMO agent fleet (roster, chains, categories)
 │   ├── secrets.yaml             ← ExternalSecrets, GHCR pull secret, litellm/pg creds
 │   └── vpa.yaml                 ← VerticalPodAutoscaler
-├── values.yaml                  ← full config surface
+├── values.yaml                  ← entry values (scalars, tools, GC, VPA, WebUI)
+├── values/
+│   ├── litellm.yaml             ← LiteLLM gateway values
+│   ├── hermes-config.yaml       ← hermes-agent.config (minus mcp_servers)
+│   ├── hermes-mcp-servers.yaml  ← hermes-agent.config.mcp_servers
+│   └── hermes-agent.yaml        ← hermes-agent workload values (minus config)
 └── Chart.yaml                   ← remote OCI + local subchart deps
 ```
 

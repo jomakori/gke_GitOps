@@ -31,7 +31,7 @@ devbox run go build ./cmd/gitopsctl
 mkdir -p .bin && go build -o .bin/gitopsctl ./cmd/gitopsctl
 ```
 
-The repo's pre-commit hooks already exercise the binary indirectly — `validate_mcp_manifest.sh` (wired to the `mcp-manifest-validate` hook) renders the manifest and runs `mcp verify --mode validate` on every `values.yaml`/`hooks.yaml` change, and the `litellm-model-policy` hook runs `validate litellm-config` on every `values.yaml` change.
+The repo's pre-commit hooks already exercise the binary indirectly — `validate_mcp_manifest.sh` (wired to the `mcp-manifest-validate` hook) renders the manifest and runs `mcp verify --mode validate` on every openagent values/`hooks.yaml` change, and the `litellm-model-policy` hook runs `validate litellm-config` on every openagent values change.
 
 ## Usage
 

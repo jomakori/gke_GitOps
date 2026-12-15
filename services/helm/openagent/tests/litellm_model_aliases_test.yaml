@@ -1,0 +1,27 @@
+suite: openagent LiteLLM model aliases
+release:
+  name: openagent
+  namespace: openagent
+tests:
+  - it: names models generally, with no strands.* aliases
+    asserts:
+      - notMatchRegex:
+          path: data["config.yaml"]
+          pattern: "strands\\."
+        documentSelector:
+          path: metadata.name
+          value: openagent-litellm-config
+      - matchRegex:
+          path: data["config.yaml"]
+          pattern: "(?s)model_name: glm-5.3-flash.*?model_name: gpt-6-luna"
+        documentSelector:
+          path: metadata.name
+          value: openagent-litellm-config
+  - it: pins the general-alias fallback pairs
+    asserts:
+      - matchRegex:
+          path: data["config.yaml"]
+          pattern: "(?s)fallbacks:\\n  - gpt-6-luna:\\n    - claude-haiku-5-5\\n  - qwen3.6-35b-local:\\n    - glm-5.3-flash"
+        documentSelector:
+          path: metadata.name
+          value: openagent-litellm-config

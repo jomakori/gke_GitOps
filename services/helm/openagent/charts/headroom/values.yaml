@@ -1,5 +1,5 @@
 # Headroom prompt-compression sidecar — called by the LiteLLM `pre_call` guardrail
-# (services/helm/openagent/values.yaml litellm.proxy_config.guardrails), never by
+# (services/helm/openagent/values/litellm.yaml litellm.proxy_config.guardrails), never by
 # clients directly. See README.md and https://docs.litellm.ai/docs/proxy/headroom.
 #
 # ENABLED BY DEFAULT AT BOTH LAYERS (flipped from opt-in 2026-11-07, user-directed):

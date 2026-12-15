@@ -1,0 +1,314 @@
+hermes-agent:
+  config:
+    mcp_servers:
+      # ── Manifest = single source of truth ──────────────────────────────
+      codegraph:
+        lazy: true
+        command: "npx"
+        args: ["-y", "@colbymchenry/codegraph@1.6.0", "serve", "--mcp"]
+        connect_timeout: 180
+        idle_timeout_seconds: 1800
+        max_lifetime_seconds: 21600
+        env:
+          # Silences the usage-stats notice (stdout is the JSON-RPC channel).
+          CODEGRAPH_TELEMETRY: "0"
+          npm_config_cache: "/opt/data/.npm-mcp/codegraph"
+          npm_config_loglevel: "error"
+        tools:
+          include: [codegraph_explore]
+          resources: false
+          prompts: false
+
+      github:
+        lazy: true
+        enabled: false
+        command: "npx"
+        args: ["-y", "@modelcontextprotocol/server-github@2025.4.8"]
+        connect_timeout: 180
+        idle_timeout_seconds: 1800
+        max_lifetime_seconds: 21600
+        env:
+          GITHUB_PERSONAL_ACCESS_TOKEN: "${MCP_GITHUB_TOKEN}"
+          npm_config_loglevel: "error"
+          npm_config_cache: "/opt/data/.npm-mcp/github"
+        tools:
+          include: [list_issues, create_issue, update_issue, search_code, search_repositories, get_file_contents]
+          resources: false
+          prompts: false
+
+      gistpad:
+        lazy: true
+        # Parked: overlaps the github server's surface.
+        enabled: false
+        command: "npx"
+        args: ["-y", "gistpad-mcp@0.5.0"]
+        connect_timeout: 180
+        idle_timeout_seconds: 1800
+        max_lifetime_seconds: 21600
+        env:
+          GITHUB_TOKEN: "${MCP_GITHUB_TOKEN}"
+          npm_config_cache: "/opt/data/.npm-mcp/gistpad"
+        tools:
+          resources: false
+          prompts: false
+
+      argocd:
+        lazy: true
+        command: "npx"
+        args: ["-y", "argocd-mcp@0.9.0", "stdio"]
+        connect_timeout: 180
+        idle_timeout_seconds: 1800
+        max_lifetime_seconds: 21600
+        env:
+          ARGOCD_API_TOKEN: "${MCP_ARGOCD_TOKEN}"
+          ARGOCD_BASE_URL: "https://argo-cd-argocd-server.argocd.svc.cluster.local"
+          NODE_TLS_REJECT_UNAUTHORIZED: "0"
+          npm_config_cache: "/opt/data/.npm-mcp/argocd"
+        auth_probe: {tool: list_applications, args: {limit: 1}}
+        tools:
+          resources: false
+          prompts: false
+          include: [list_applications, get_application, get_application_managed_resources, get_application_resource_tree, get_application_events, sync_application, get_appproject, get_resources]
+
+      grafana:
+        lazy: true
+        command: "sh"
+        args:
+          - "-c"
+          - "exec npx -y @leval/mcp-grafana@1.1.7 | grep --line-buffered jsonrpc"
+        connect_timeout: 180
+        idle_timeout_seconds: 1800
+        max_lifetime_seconds: 21600
+        env:
+          GRAFANA_URL: "${MCP_GRAFANA_URL}"
+          GRAFANA_SERVICE_ACCOUNT_TOKEN: "${MCP_GRAFANA_TOKEN}"
+          npm_config_cache: "/opt/data/.npm-mcp/grafana"
+          HOME: /opt/data/home
+          PATH: /opt/data/bin:/opt/data/mise/shims:/opt/data/home/.local/bin:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin
+          MISE_CONFIG_FILE: /mise/mise.toml
+          MISE_DATA_DIR: /opt/data/mise
+          MISE_CACHE_DIR: /opt/data/mise-cache
+        auth_probe: {tool: search_dashboards, args: {query: ""}}
+        tools:
+          resources: false
+          prompts: false
+          include: [search_dashboards, get_dashboard_by_uid, get_dashboard_summary, get_dashboard_panel_queries, list_datasources, get_datasource_by_uid, get_datasource_by_name, query_prometheus, list_prometheus_metric_names, list_prometheus_label_names, list_prometheus_label_values, list_loki_label_names]
+
+      arctic-shift:
+        lazy: true
+        command: "npx"
+        args: ["-y", "arctic-shift-mcp@1.0.2"]
+        connect_timeout: 180
+        idle_timeout_seconds: 1800
+        max_lifetime_seconds: 21600
+        env:
+          npm_config_cache: "/opt/data/.npm-mcp/arctic-shift"
+        tools:
+          include: [search_submissions, search_comments, get_post_comments]
+          resources: false
+          prompts: false
+
+      obscura:
+        lazy: true
+        command: "/opt/data/bin/obscura"
+        args: ["mcp", "--stealth"]
+        timeout: 120
+        connect_timeout: 60
+        idle_timeout_seconds: 1800
+        max_lifetime_seconds: 21600
+        tools:
+          resources: false
+          prompts: false
+          include: [browser_navigate, browser_snapshot, browser_markdown, browser_click, browser_type, browser_fill, browser_fill_form, browser_extract, browser_interactive_elements, browser_links, browser_screenshot, browser_scroll, browser_search, browser_evaluate, browser_wait_for_text]
+
+      excalidash:
+        lazy: true
+        command: "/opt/data/bin/excalidash-mcp"
+        timeout: 120
+        connect_timeout: 60
+        idle_timeout_seconds: 1800
+        max_lifetime_seconds: 21600
+        env:
+          EXCALIDASH_BASE_URL: "http://excalidash-backend.excalidash.svc.cluster.local:8000"
+          EXCALIDASH_ORIGIN: "https://draw.maklab.net"
+        tools:
+          resources: false
+          prompts: false
+          include: [list_drawings, get_drawing, create_drawing, update_drawing, delete_drawing, duplicate_drawing, list_drawing_history, restore_drawing_version, list_collections]
+
+      google-workspace:
+        lazy: true
+        command: "uvx"
+        args: ["workspace-mcp==1.26.1", "--tool-tier", "complete"]
+        connect_timeout: 180
+        idle_timeout_seconds: 1800
+        max_lifetime_seconds: 21600
+        env:
+          HOME: /opt/data/home
+          PATH: /opt/data/bin:/opt/data/mise/shims:/opt/data/home/.local/bin:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin
+          MISE_CONFIG_FILE: /mise/mise.toml
+          MISE_DATA_DIR: /opt/data/mise
+          MISE_CACHE_DIR: /opt/data/mise-cache
+          ALLOWED_FILE_DIRS: /opt/data/tmp
+          UV_CACHE_DIR: /opt/data/home/.cache/uv
+          UV_TOOL_DIR: /opt/data/home/.local/share/uv/tools
+          UV_TOOL_BIN_DIR: /opt/data/home/.local/bin
+          NPM_CONFIG_CACHE: /opt/data/home/.npm
+          GOOGLE_OAUTH_CLIENT_ID: "${GOOGLE_OAUTH_CLIENT_ID}"
+          GOOGLE_OAUTH_CLIENT_SECRET: "${GOOGLE_OAUTH_CLIENT_SECRET}"
+        auth_probe: {tool: list_calendars, args: {user_google_email: joe3rdwash@gmail.com}}
+        tools:
+          include: [create_doc, get_doc_content, get_doc_as_markdown, inspect_doc_structure, batch_update_doc, modify_doc_text, find_and_replace_doc, create_table_with_data, debug_table_structure, update_paragraph_style, update_doc_headers_footers, export_doc_to_pdf, list_docs_in_folder, create_drive_file, create_drive_folder, list_drive_items, search_drive_files, get_drive_file_permissions, get_drive_shareable_link, manage_drive_access, import_to_google_doc, update_drive_file, copy_drive_file, get_drive_file_content, create_spreadsheet, read_sheet_values, modify_sheet_values, get_spreadsheet_info, search_gmail_messages, get_gmail_message_content, send_gmail_message, draft_gmail_message, get_events, manage_event, list_calendars]
+          resources: false
+          prompts: false
+
+      plane:
+        lazy: true
+        command: "uvx"
+        args: ["plane-mcp-server==0.3.2", "stdio"]
+        timeout: 120
+        connect_timeout: 180
+        idle_timeout_seconds: 1800
+        max_lifetime_seconds: 21600
+        env:
+          HOME: /opt/data/home
+          PATH: /opt/data/bin:/opt/data/mise/shims:/opt/data/home/.local/bin:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin
+          MISE_CONFIG_FILE: /mise/mise.toml
+          MISE_DATA_DIR: /opt/data/mise
+          MISE_CACHE_DIR: /opt/data/mise-cache
+          UV_CACHE_DIR: /opt/data/home/.cache/uv
+          UV_TOOL_DIR: /opt/data/home/.local/share/uv/tools
+          UV_TOOL_BIN_DIR: /opt/data/home/.local/bin
+          NPM_CONFIG_CACHE: /opt/data/home/.npm
+          PLANE_API_KEY: "${PLANE_API_KEY}"
+          PLANE_WORKSPACE_SLUG: "${PLANE_WORKSPACE_SLUG}"
+          PLANE_INTERNAL_BASE_URL: "http://plane-api.plane.svc.cluster.local:8000"
+          PLANE_BASE_URL: "https://plane.maklab.net"
+        auth_probe: {tool: project, args: {action: list}}
+        tools:
+          resources: false
+          prompts: false
+          include: [project, workitem, member, state, label, workitem_comment, workitem_attachment, workitem_relation, page]
+
+      skiplagged:
+        # Eager: its 429s drop 10 tools mid-session and break the prompt cache; one held connection stays stable.
+        lazy: false
+        url: "https://mcp.skiplagged.com/mcp"
+        timeout: 60
+        connect_timeout: 60
+        tools:
+          include: [sk_flights_search, sk_destinations_anywhere, sk_flex_departure_calendar, sk_flex_return_calendar, sk_hotels_search, sk_cars_search, sk_hotel_details, sk_faq_search, sk_resolve_location, sk_resolve_iata]
+          resources: false
+          prompts: false
+
+      kiwi:
+        lazy: true
+        # Public remote Streamable-HTTP server (see skiplagged).
+        url: "https://mcp.kiwi.com"
+        timeout: 60
+        connect_timeout: 60
+        tools:
+          include: [search-flight, feedback-to-devs]
+          resources: false
+          prompts: false
+
+      ferryhopper:
+        lazy: true
+        # Public remote Streamable-HTTP server (see skiplagged).
+        url: "https://mcp.ferryhopper.com/mcp"
+        timeout: 60
+        connect_timeout: 60
+        tools:
+          include: [get_ports, get_disruptions, get_direct_connections_for_ports, search_trips, search_ferry_trips, trip_details]
+          resources: false
+          prompts: false
+
+      postalform:
+        lazy: true
+        url: "https://postalform.com/mcp"
+        timeout: 60
+        connect_timeout: 60
+        auth_probe: {tool: postalform.ping, args: {}}
+        tools:
+          include: [postalform.ping, postalform.list_forms, postalform.get_form_schema, postalform.search_addresses, postalform.create_pdf_upload, postalform.preview_letter_order_draft, postalform.create_order_draft, postalform.create_letter_order_draft, postalform.create_form_order_draft, postalform.get_order_status]
+          resources: false
+          prompts: false
+
+      trading_staging:
+        lazy: true
+        url: "http://tickerlight-staging.tickerlight-staging.svc.cluster.local:8090/mcp"
+        headers:
+          Authorization: "Bearer ${TRADING_MCP_HTTP_TOKEN}"
+        timeout: 60
+        connect_timeout: 60
+        tools:
+          include: [caps_status, positions, account, list_orders, audit, quote]
+          resources: false
+          prompts: false
+
+      opendesign:
+        lazy: true
+        url: "http://odmcp-production.odmcp-production.svc.cluster.local/mcp"
+        headers:
+          Authorization: "Bearer ${ODMCP_TOKEN}"
+        timeout: 300
+        connect_timeout: 60
+        tools:
+          include: [od_list_files, od_read_file, od_write_file, od_prompt, od_run, od_cancel_run, od_mockup_url]
+          resources: false
+          prompts: false
+
+      bitwarden:
+        lazy: true
+        command: "sh"
+        args:
+          - "-c"
+          - |-
+            BW_CLIENTID=$BW_CLIENTID BW_CLIENTSECRET=$BW_CLIENTSECRET bw login --apikey 2>/dev/null
+            export BW_SESSION=$(BW_PASSWORD=$BW_PASSWORD bw unlock --passwordenv BW_PASSWORD --raw 2>/dev/null)
+            unset BW_PASSWORD BW_CLIENTSECRET
+            exec npx -y @bitwarden/mcp-server@2026.7.0
+        connect_timeout: 180
+        idle_timeout_seconds: 1800
+        max_lifetime_seconds: 21600
+        env:
+          BW_CLIENTID: "${BW_CLIENTID}"
+          BW_CLIENTSECRET: "${BW_CLIENTSECRET}"
+          BW_PASSWORD: "${BW_PASSWORD}"
+          npm_config_cache: "/opt/data/.npm-mcp/bitwarden"
+          HOME: /opt/data/home
+          PATH: /opt/data/bin:/opt/data/mise/shims:/opt/data/home/.local/bin:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin
+          MISE_CONFIG_FILE: /mise/mise.toml
+          MISE_DATA_DIR: /opt/data/mise
+          MISE_CACHE_DIR: /opt/data/mise-cache
+        auth_probe: {tool: status}
+        tools:
+          resources: false
+          prompts: false
+          include: [status, sync, list, get, create_item, edit_item, delete, restore, move, generate, create_folder, edit_folder, create_attachment, create_text_send]
+
+      context7:
+        lazy: true
+        command: "npx"
+        args: ["-y", "@upstash/context7-mcp@4.1.1"]
+        connect_timeout: 180
+        idle_timeout_seconds: 1800
+        max_lifetime_seconds: 21600
+        env:
+          npm_config_cache: "/opt/data/.npm-mcp/context7"
+          npm_config_loglevel: "error"
+        tools:
+          include: [resolve-library-id, query-docs]
+          resources: false
+          prompts: false
+      tsenta:
+        lazy: true
+        url: "https://api.autojobs.me/api/v1/mcp"
+        auth: oauth
+        timeout: 60
+        connect_timeout: 60
+        auth_probe: {tool: get-application-balance, args: {}}
+        tools:
+          include: [get-application-balance, get-job-recommendations, get-job-details, get-jobs-by-ids, report-job-pay-estimate, fetch-job-description, apply-to-job, request-resume-upload, upload-custom-resume, check-custom-resume, apply-with-custom-resume, approve-application, submit-application-review, get-application-review, skip-optimization, skip-cover-letter, list-applications, get-application-status, regenerate-resume, list-tracked-applications, track-application, update-tracked-application, delete-tracked-application, import-tracked-applications, get-inbox-address, list-inbox-messages, get-inbox-message, get-inbox-thread, get-inbox-unread-count, get-inbox-attachment, reply-to-inbox-message, mark-inbox-message-read, mark-all-inbox-messages-read, update-inbox-forwarding, find-networking-contacts, find-contact-email, save-outreach-draft, get-profile-status, submit-resume, set-personal-info, set-work-authorization, set-application-preferences, get-apply-preferences, set-apply-preferences, set-work-experience, set-projects, set-education, set-certifications, set-skills, set-custom-sections, set-resume-layout, list-resume-profiles, get-resume-profile, create-resume-profile, rename-resume-profile, set-default-resume-profile, delete-resume-profile, submit-feedback, explain-account, get-subscription-info, get-evaluation-summary, compare-applied-vs-served-jobs, update-feed-filters, inspect-served-jobs, assess-feed-relevance, search-companies, set-keyword-search, get-auto-apply-state, dry-run-auto-apply, commit-auto-apply-config, resolve-locations, refresh-matching-profile, get-matching-profile-summary, get-manual-applications, escalate-to-support]
+          resources: false
+          prompts: false

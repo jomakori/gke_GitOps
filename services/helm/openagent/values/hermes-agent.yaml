@@ -1,0 +1,208 @@
+hermes-agent:
+  image:
+    repository: nousresearch/hermes-agent
+    tag: "v0.23.6"
+    pullPolicy: IfNotPresent
+  # SIGKILL deadline for a draining pod — must clear the 30s cron stop drain plus teardown.
+  terminationGracePeriodSeconds: 60
+  serviceAccount:
+    create: true
+    automountServiceAccountToken: true
+  bootstrap:
+    overwrite: true
+  env: {}
+  extraEnv:
+    - name: DISCORD_BOT_TOKEN
+      valueFrom:
+        secretKeyRef:
+          name: openagent-secrets
+          key: DISCORD_BOT_TOKEN
+    - name: DISCORD_BOT_CLIENT_ID
+      valueFrom:
+        secretKeyRef:
+          name: openagent-secrets
+          key: DISCORD_BOT_CLIENT_ID
+    - name: HERMES_DASHBOARD
+      value: "0"
+    - name: DISCORD_ALLOW_ALL_USERS
+      value: "true"
+    - name: API_SERVER_ENABLED
+      value: "true"
+    - name: API_SERVER_KEY
+      valueFrom:
+        secretKeyRef:
+          name: openagent-secrets
+          key: API_SERVER_KEY
+    - name: API_SERVER_HOST
+      value: "0.0.0.0"
+    - name: API_SERVER_PORT
+      value: "8642"
+    - name: API_SERVER_CORS_ORIGINS
+      value: "https://openagent.maklab.net"
+    - name: CLAUDE_PROXY_API_KEY
+      valueFrom:
+        secretKeyRef:
+          name: openagent-secrets
+          key: CLAUDE_PROXY_API_KEY
+    - name: WEBUI_BASE_URL
+      value: "https://openagent.maklab.net"
+  extraVolumes:
+    - name: hermes-hooks
+      configMap:
+        name: openagent-hermes-hooks
+    - name: hermes-read-guard
+      configMap:
+        name: openagent-hermes-read-guard
+    # agent:start hook — probes the Claude lane's auth and warns in-channel.
+    - name: hermes-claude-health
+      configMap:
+        name: openagent-hermes-claude-health
+    - name: k8s-gitops-context
+      configMap:
+        name: openagent-k8s-gitops-context
+    - name: hermes-mise-config
+      configMap:
+        name: openagent-hermes-mise-config
+    - name: tools
+      emptyDir: {}
+    - name: mcp-verify
+      configMap:
+        name: openagent-mcp-manifest
+    - name: storage-gc-cron
+      configMap:
+        name: openagent-storage-gc-cron
+        defaultMode: 0555
+    - name: session-deeplink-plugin
+      configMap:
+        name: openagent-hermes-session-deeplink
+        items:
+          - key: manifest.json
+            path: dashboard/manifest.json
+          - key: index.js
+            path: dashboard/dist/index.js
+    - name: trading-guard-plugin
+      configMap:
+        name: openagent-hermes-trading-guard
+  extraVolumeMounts:
+    - name: hermes-hooks
+      mountPath: /opt/data/hooks/discord-session-link
+      readOnly: true
+    - name: hermes-read-guard
+      mountPath: /opt/data/hooks/read-guard
+      readOnly: true
+    # One directory per hook; HOOK.yaml in it declares the events.
+    - name: hermes-claude-health
+      mountPath: /opt/data/hooks/claude-health
+      readOnly: true
+    - name: k8s-gitops-context
+      mountPath: /opt/data/memories/k8s-gitops-context.md
+      subPath: k8s-gitops-context.md
+      readOnly: true
+    - name: hermes-mise-config
+      mountPath: /mise
+      readOnly: true
+    - name: tools
+      mountPath: /opt/tools
+      readOnly: true
+    - name: mcp-verify
+      mountPath: /opt/data/mcp-verify
+      readOnly: true
+    - name: session-deeplink-plugin
+      mountPath: /opt/data/plugins/session-deeplink
+      readOnly: true
+    - name: trading-guard-plugin
+      mountPath: /opt/data/plugins/trading-guard
+      readOnly: true
+    - name: storage-gc-cron
+      mountPath: /opt/data/scripts/storage_gc_cron.sh
+      subPath: storage_gc_cron.sh
+      readOnly: true
+  extraInitContainers:
+    - name: install-gitopsctl
+      image: ghcr.io/jomakori/gitopsctl:a15849511e523eee4a8bab269742bd6890eee609
+      imagePullPolicy: IfNotPresent
+      args: ["install", "/opt/tools/gitopsctl"]
+      securityContext:
+        runAsUser: 10000
+        runAsGroup: 10000
+      volumeMounts:
+        - name: tools
+          mountPath: /opt/tools
+    - name: provision-omo-plugin
+      image: alpine/git:v2.56.1
+      imagePullPolicy: IfNotPresent
+      securityContext:
+        runAsUser: 10000
+        runAsGroup: 10000
+      env:
+        - name: OMO_PROVISION_ENABLED
+          value: "true"
+        - name: OMO_PROVISION_REPOSITORY
+          value: "https://github.com/jomakori/hermes-omo-plugin.git"
+        - name: OMO_PROVISION_REF
+          value: "main"
+      command:
+        - sh
+        - -c
+        - |
+          set -eu
+          if [ "${OMO_PROVISION_ENABLED}" = "true" ]; then
+            mkdir -p /opt/data/plugins
+            rm -rf /opt/data/plugins/omo
+            git clone --depth 1 --branch "${OMO_PROVISION_REF}" "${OMO_PROVISION_REPOSITORY}" /opt/data/plugins/omo
+            chown -R 10000:10000 /opt/data/plugins/omo
+          fi
+      volumeMounts:
+        - name: data
+          mountPath: /opt/data
+  command:
+    - /opt/tools/gitopsctl
+    - boot
+  args: []
+  probes:
+    startup:
+      httpGet:
+        path: /health
+        port: 8642
+      periodSeconds: 10
+      failureThreshold: 120
+      timeoutSeconds: 3
+    readiness:
+      httpGet:
+        path: /health
+        port: 8642
+      periodSeconds: 10
+      failureThreshold: 3
+      timeoutSeconds: 3
+    liveness:
+      httpGet:
+        path: /health
+        port: 8642
+      periodSeconds: 10
+      failureThreshold: 6
+      timeoutSeconds: 3
+  resources:
+    requests:
+      cpu: "2"
+      memory: 4Gi
+    limits:
+      cpu: "3"
+      memory: 12Gi
+  extraEnvFrom:
+    - secretRef:
+        name: openagent-secrets
+  service:
+    enabled: true
+    ports:
+      - name: webapp
+        port: 9120
+        targetPort: 9120
+
+  tests:
+    resources:
+      requests:
+        cpu: 100m
+        memory: 512Mi
+      limits:
+        cpu: "1"
+        memory: 2Gi

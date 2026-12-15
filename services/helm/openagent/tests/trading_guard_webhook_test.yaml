@@ -1,4 +1,4 @@
-suite: trading-guard and the inbound webhook path
+suite: trading-guard and the tickerlight MCP client
 release:
   name: openagent
   namespace: openagent
@@ -33,55 +33,7 @@ tests:
           path: data["config.yaml"]
           pattern: "place_order|cancel_order|arm_state"
 
-  # ── Inbound: the webhook route ────────────────────────────────────────
-  - it: renders the tickerlight-alerts route with a per-route secret
-    template: charts/hermes-agent/templates/configmap.yaml
-    asserts:
-      - matchRegex:
-          path: data["config.yaml"]
-          pattern: "(?m)^ {8}tickerlight-alerts:$"
-      - matchRegex:
-          path: data["config.yaml"]
-          pattern: '(?m)^ {10}secret: \$\{HERMES_WEBHOOK_SECRET\}$'
-      - matchRegex:
-          path: data["config.yaml"]
-          pattern: "(?m)^ {10}deliver: discord$"
-      - matchRegex:
-          path: data["config.yaml"]
-          pattern: "(?m)^ {10}deliver_only: true$"
-      # The route must name its destination. Falling back to the profile home
-      # channel is how the first alert died with "Unknown Channel"; the id comes
-      # from Doppler so re-pointing needs no chart change.
-      - matchRegex:
-          path: data["config.yaml"]
-          pattern: "chat_id: \\$\\{DISCORD_ALERTS_CHANNEL_ID\\}"
-      # Every field the engine sends has to reach the message, or an alert
-      # arrives without the symbol or the severity it is about.
-      - matchRegex:
-          path: data["config.yaml"]
-          pattern: '(?m)^ {12}\*\*Tickerlight · \{severity\} · \{event\}\*\*$'
-      - matchRegex:
-          path: data["config.yaml"]
-          pattern: '(?m)^ {12}state `\{state\}` · symbol `\{symbol\}` · \{ts\}$'
-      - matchRegex:
-          path: data["config.yaml"]
-          pattern: '(?m)^ {12}```json$'
-
-  - it: turns the webhook listener on at 8644
-    template: charts/hermes-agent/templates/deployment.yaml
-    asserts:
-      - contains:
-          path: spec.template.spec.containers[0].env
-          content:
-            name: WEBHOOK_ENABLED
-            value: "true"
-      - contains:
-          path: spec.template.spec.containers[0].env
-          content:
-            name: WEBHOOK_PORT
-            value: "8644"
-
-  - it: exposes 8644 beside the API port on the same selector
+  - it: exposes only the API port
     template: templates/apps.yaml
     documentIndex: 0
     asserts:
@@ -91,53 +43,26 @@ tests:
       - contains:
           path: spec.ports
           content:
-            name: webhook
-            port: 8644
-            targetPort: 8644
-            protocol: TCP
-      - contains:
-          path: spec.ports
-          content:
             name: api
             port: 8642
             targetPort: 8642
             protocol: TCP
+      - notContains:
+          path: spec.ports
+          content:
+            name: webhook
+            port: 8644
+            targetPort: 8644
+            protocol: TCP
 
-  - it: admits 8644 from the engine namespace and leaves the other ports open
-    template: templates/hermes-webhook-netpol.yaml
+  - it: leaves the webhook listener disabled
+    template: charts/hermes-agent/templates/deployment.yaml
     asserts:
-      - equal:
-          path: spec.podSelector.matchLabels
-          value:
-            app.kubernetes.io/instance: openagent
-            app.kubernetes.io/name: hermes-agent
-      - equal:
-          path: spec.policyTypes
-          value:
-            - Ingress
-      # No `from:` on the first rule = every source, i.e. the access 8642 and
-      # 9120 already have. Dropping it would black-hole the API and the web UI.
-      - contains:
-          path: spec.ingress
+      - notContains:
+          path: spec.template.spec.containers[0].env
           content:
-            ports:
-              - protocol: TCP
-                port: 8642
-              - protocol: TCP
-                port: 9120
-      - contains:
-          path: spec.ingress
-          content:
-            from:
-              - namespaceSelector:
-                  matchLabels:
-                    kubernetes.io/metadata.name: tickerlight-staging
-              - namespaceSelector:
-                  matchLabels:
-                    kubernetes.io/metadata.name: tickerlight-production
-            ports:
-              - protocol: TCP
-                port: 8644
+            name: WEBHOOK_ENABLED
+            value: "true"
 
   # ── trading-guard ─────────────────────────────────────────────────────
   - it: ships the plugin source verbatim in a ConfigMap

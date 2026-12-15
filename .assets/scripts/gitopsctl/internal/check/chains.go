@@ -43,7 +43,7 @@ var layerRules = []layerRule{
 // guardedCollections are the omo.settings subtrees carrying fallback ladders.
 var guardedCollections = []string{"chains", "categories"}
 
-const defaultChainValues = "services/helm/openagent/values.yaml"
+const defaultChainValues = "services/helm/openagent/values/hermes-config.yaml"
 
 // LayerOf maps a chain alias to its provider layer.
 func LayerOf(alias string) string {

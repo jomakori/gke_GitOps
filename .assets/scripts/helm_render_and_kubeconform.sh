@@ -79,6 +79,11 @@ for chart_dir in "${CHARTS[@]}"; do
     if [[ -f "${chart_dir}/.ci-values.yaml" ]]; then
         extra_values=(-f "${chart_dir}/.ci-values.yaml")
     fi
+    if [[ -d "${chart_dir}/values" ]]; then
+        for vf in "${chart_dir}"/values/*.yaml; do
+            if [[ -f "$vf" ]]; then extra_values+=(-f "$vf"); fi
+        done
+    fi
     if ! helm template "${chart_dir}" \
             --skip-schema-validation --validate=false "${extra_values[@]}" \
             > /tmp/openkite_kubeconform_$$.yaml 2> /tmp/openkite_kubeconform_$$.err; then

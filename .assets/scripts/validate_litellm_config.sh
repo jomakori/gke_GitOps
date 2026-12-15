@@ -20,8 +20,12 @@ echo "→ helm dependency build (resolve chart deps from Chart.lock)"
 helm dependency build "$CHART" >/dev/null
 
 echo "── Rendering chart: services/helm/openagent"
+VALUES_ARGS=()
+while IFS= read -r f; do
+  VALUES_ARGS+=(-f "$f")
+done < <(find "$CHART/values" -maxdepth 1 -name '*.yaml' | sort)
 helm template openagent "$CHART" --skip-schema-validation --validate=false \
-  ${1+"$@"} \
+  ${VALUES_ARGS[@]+"${VALUES_ARGS[@]}"} ${1+"$@"} \
   | "$SCRIPT_DIR/gitopsctl.sh" check litellm-config \
       --rendered - \
-      --values "$CHART/values.yaml"
+      --values "$CHART/values/litellm.yaml"

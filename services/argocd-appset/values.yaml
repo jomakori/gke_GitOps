@@ -227,6 +227,12 @@ services:
     managedNamespaceMetadata:
       labels:
         istio.io/dataplane-mode: ambient
+    valueFiles:
+      - values.yaml
+      - values/litellm.yaml
+      - values/hermes-config.yaml
+      - values/hermes-mcp-servers.yaml
+      - values/hermes-agent.yaml
     parameters:
       - name: clusterDomain
         value: "{{ .Values.clusterDomain }}"

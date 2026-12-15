@@ -271,6 +271,7 @@ jobs:
             name=$(basename "$chart")
             cv=()
             if [ -f "$chart/.ci-values.yaml" ]; then cv=(-f "$chart/.ci-values.yaml"); fi
+            for vf in "$chart"/values/*.yaml; do if [ -f "$vf" ]; then cv+=(-f "$vf"); fi; done
             helm template "$name" "$chart" --skip-schema-validation --validate=false "${cv[@]}" \
               > "$outdir/$name.yaml" 2>/dev/null || echo "::warning::render failed for $chart"
           done
@@ -291,7 +292,7 @@ jobs:
           fi
 
       - name: Validate LiteLLM ConfigMap
-        if: contains(steps.changed-files.outputs.all_changed_files, 'services/helm/openagent/values.yaml') || inputs.chart == 'services/helm/openagent'
+        if: contains(steps.changed-files.outputs.all_changed_files, 'services/helm/openagent/values') || inputs.chart == 'services/helm/openagent'
         run: |
           .assets/scripts/validate_litellm_config.sh
 
@@ -338,7 +339,7 @@ jobs:
         # to that route, and nothing else in this workflow sees it: valid YAML,
         # clean render, clean kubeconform, healthy sync, healthy neighbours.
         working-directory: .assets/scripts/gitopsctl
-        run: go run ./cmd/gitopsctl validate litellm-config --values ../../../services/helm/openagent/values.yaml
+        run: go run ./cmd/gitopsctl validate litellm-config --values ../../../services/helm/openagent/values/litellm.yaml
 
       - name: kubeconform (validate rendered manifests against K8s OpenAPI)
         # Guard on the event explicitly: `inputs.*` is EMPTY on pull_request
@@ -377,6 +378,7 @@ jobs:
             # Render inputs for charts that need one (apps/helm needs appName).
             cv=()
             if [ -f "$d/.ci-values.yaml" ]; then cv=(-f "$d/.ci-values.yaml"); fi
+            for vf in "$d"/values/*.yaml; do if [ -f "$vf" ]; then cv+=(-f "$vf"); fi; done
             helm dependency update "$d" > /dev/null 2>&1
             helm template "$d" --skip-schema-validation --validate=false "${cv[@]}" > /tmp/rendered.yaml
             # -ignore-missing-schemas: skip CRDs (ExternalSecret, SGCluster,
@@ -457,6 +459,7 @@ jobs:
             # PR touching the chart fails CI.
             cv=()
             if [ -f "$d/.ci-values.yaml" ]; then cv=(-f "$d/.ci-values.yaml"); fi
+            for vf in "$d"/values/*.yaml; do if [ -f "$vf" ]; then cv+=(-f "$vf"); fi; done
             helm dependency update "$d" > /dev/null 2>&1
             helm template "$d" --skip-schema-validation --validate=false "${cv[@]}" > /tmp/rendered.yaml
             .assets/scripts/check_selectors.sh /tmp/rendered.yaml

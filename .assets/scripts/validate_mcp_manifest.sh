@@ -17,7 +17,12 @@ cd "$CHART"
 
 helm dependency update . >/dev/null
 
-helm template . --skip-schema-validation --validate=false > /tmp/openagent-rendered.yaml
+VALUES_ARGS=()
+for f in values/*.yaml; do
+  VALUES_ARGS+=(-f "$f")
+done
+
+helm template . --skip-schema-validation --validate=false "${VALUES_ARGS[@]}" > /tmp/openagent-rendered.yaml
 yq '. | select(.kind=="ConfigMap" and .metadata.name=="openagent-mcp-manifest") | .data."mcp-manifest"' /tmp/openagent-rendered.yaml > /tmp/mcp-manifest.json
 
 cd "$SCRIPT_DIR/gitopsctl"
