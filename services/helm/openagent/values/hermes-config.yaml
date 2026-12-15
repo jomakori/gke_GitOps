@@ -265,6 +265,8 @@ hermes-agent:
           - provider: litellm
             model: deepseek-v4-flash-direct
     plugins:
+      # Cold gateway start with many plugins/MCP servers exceeded the 10s default once
+      load_timeout_seconds: 60
       enabled:
         - discord-platform
         - omo
