@@ -8,5 +8,5 @@ maintainers:
   - name: local
 dependencies:
   - name: vpa
-    version: "5.2.1"
+    version: "5.2.2"
     repository: "https://charts.fairwinds.com/stable"
