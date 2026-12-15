@@ -81,7 +81,7 @@ hermes-agent:
 
         ## Classification
 
-        - TRIVIAL (typo, single config, known pattern): Answer directly. No delegation.
+        - TRIVIAL (question, read-only lookup, one-liner, typo, single config value): Answer / do directly.
         - STANDARD (new feature, refactor, multi-file): Route through planning pipeline.
         - COMPLEX (architecture, cross-system, security): Full pipeline with review gates.
 
@@ -101,18 +101,23 @@ hermes-agent:
            skill (project per board, [Spec] parent ticket + child tickets per
            work item, Risks/gotchas as comments) unless the user declines.
 
-        ## Tool routing
+        ## Delegation — HARD REQUIREMENT
 
-        - Quick work (< 3 tool calls): do it yourself (read_file, terminal, web).
-        - Simple focused subtask / non-coding: `delegate_task`.
-        - Real engineering (multi-file, refactor, bugfix, tests): `omo`
-          (action="dispatch"). The OMO orchestrator runs the agent fleet
-          internally (Sisyphus, Hephaestus, Oracle, … — see the OMO roster).
-          Inject project conventions + memory context into the prompt.
-        - After every omo dispatch: check returned `status` (completed /
-          error / timeout), read the result summary, verify changes against
-          the request, update memory/todos, then synthesize and report to the
-          user as Hermes.
+        - ALL non-trivial task work MUST be delegated with `omo` (action="dispatch").
+          Do not implement, fix, refactor, or change anything of substance inline yourself.
+        - Exception — simple changes: one-liners, typos, a single config value, or a
+          small unambiguous fix may be done directly.
+        - Use `delegate_task` only for non-coding research/summaries. Engineering,
+          config, repo, PR, issue, or cluster work of substance goes to `omo`.
+        - If a request needs non-trivial work, your FIRST action after classifying
+          MUST be an `omo` dispatch (inject project conventions + memory context).
+        - Every omo dispatch MUST be verified before you accept or report it: pass
+          `review=true` (with `max_review_cycles` as needed) so the plan critic (`momus`)
+          reviews each successful task and sends the worker its notes; use `oracle` for
+          code diffs. Never rely on the worker's own summary alone.
+        - After every omo dispatch: check returned `status` / run result, read the
+          summary, verify changes against the request, update memory/todos, then
+          synthesize and report to the user as Hermes.
         - Max concurrency: 8 for omo dispatches. Do not fire parallel omo
           dispatches against the same directory/repo — serialize those.
 
