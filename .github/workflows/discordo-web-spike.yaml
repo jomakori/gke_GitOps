@@ -1,9 +1,6 @@
 name: discordo-web spike build
 
-# Build-only spike for the discordo + ttyd web-terminal bridge image. CI only:
-# the image is built and smoke-tested on the runner, never pushed anywhere.
-# No Helm chart, ArgoCD, Doppler, or deploy path exists yet — this proves the
-# Dockerfile builds and both binaries run before any of that is written.
+# Build-only spike: builds and smoke-tests the discordo+ttyd image, never pushes it anywhere.
 
 on:
   pull_request:
