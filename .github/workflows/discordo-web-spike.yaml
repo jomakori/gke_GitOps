@@ -1,0 +1,56 @@
+name: discordo-web spike build
+
+# Build-only spike for the discordo + ttyd web-terminal bridge image. CI only:
+# the image is built and smoke-tested on the runner, never pushed anywhere.
+# No Helm chart, ArgoCD, Doppler, or deploy path exists yet — this proves the
+# Dockerfile builds and both binaries run before any of that is written.
+
+on:
+  pull_request:
+    paths:
+      - services/images/discordo-web/**
+      - .github/workflows/discordo-web-spike.yaml
+  workflow_dispatch:
+
+concurrency:
+  group: discordo-web-spike-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  build_and_smoke_test:
+    name: Build discordo-web image and smoke test binaries
+    # Native arm64 runner, no QEMU. Verified STABLE (not preview) live against
+    # actions/runner-images main README on 2026-12-16.
+    runs-on: ubuntu-26.04-arm
+    env:
+      IMAGE_NAME: discordo-web
+      IMAGE_TAG: spike-test
+      BUILD_PLATFORMS: linux/arm64
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v7
+
+      - name: Set up Docker Buildx
+        uses: docker/setup-buildx-action@v4
+
+      - name: Build discordo-web image
+        id: build
+        uses: docker/build-push-action@v7
+        with:
+          context: services/images/discordo-web
+          file: services/images/discordo-web/Dockerfile
+          platforms: ${{ env.BUILD_PLATFORMS }}
+          # Build-only spike: never pushed; loaded into the local daemon only
+          # so the smoke-test steps below can run the built binaries.
+          push: false
+          load: true
+          tags: ${{ env.IMAGE_NAME }}:${{ env.IMAGE_TAG }}
+
+      - name: Smoke test discordo binary
+        run: docker run --rm ${{ env.IMAGE_NAME }}:${{ env.IMAGE_TAG }} discordo --help
+
+      - name: Smoke test ttyd binary
+        run: docker run --rm ${{ env.IMAGE_NAME }}:${{ env.IMAGE_TAG }} ttyd --version
