@@ -223,16 +223,26 @@ hermes-agent:
           resources: false
           prompts: false
 
-      postalform:
+      lob:
         lazy: true
-        url: "https://postalform.com/mcp"
-        timeout: 60
-        connect_timeout: 60
-        auth_probe: {tool: postalform.ping, args: {}}
+        command: "npx"
+        args: ["-y", "lob-mcp@1.5.6"]
+        connect_timeout: 180
+        idle_timeout_seconds: 1800
+        max_lifetime_seconds: 21600
+        env:
+          # Required: backs previews and is the fallback for every call.
+          LOB_TEST_API_KEY: "${LOB_TEST_API_KEY}"
+          # Optional: enables live-account reads/commits; stays test-only without it.
+          LOB_LIVE_API_KEY: "${LOB_LIVE_API_KEY}"
+          # Keep physical-mail commits on the test key until explicitly opted in.
+          LOB_LIVE_MODE: "false"
+          npm_config_cache: "/opt/data/.npm-mcp/lob"
+        auth_probe: {tool: lob_letters_list, args: {limit: 1}}
         tools:
-          include: [postalform.ping, postalform.list_forms, postalform.get_form_schema, postalform.search_addresses, postalform.create_pdf_upload, postalform.preview_letter_order_draft, postalform.create_order_draft, postalform.create_letter_order_draft, postalform.create_form_order_draft, postalform.get_order_status]
           resources: false
           prompts: false
+          include: [lob_letters_preview, lob_letters_create, lob_letters_list, lob_letters_get, lob_letters_cancel, lob_postcards_preview, lob_postcards_create, lob_postcards_list, lob_postcards_get, lob_postcards_cancel, lob_us_verifications_create, lob_us_verifications_get, lob_us_autocompletions_create, lob_intl_verifications_create, lob_bulk_us_verifications_create, lob_bulk_intl_verifications_create, lob_identity_validation]
 
       trading_staging:
         lazy: true
