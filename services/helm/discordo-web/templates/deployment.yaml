@@ -1,0 +1,34 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: {{ include "discordo-web.fullname" . }}
+  labels: {{- include "discordo-web.labels" . | nindent 4 }}
+spec:
+  replicas: 1
+  strategy:
+    type: Recreate
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: {{ include "discordo-web.name" . }}
+      app.kubernetes.io/instance: {{ .Release.Name }}
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/name: {{ include "discordo-web.name" . }}
+        app.kubernetes.io/instance: {{ .Release.Name }}
+    spec:
+      containers:
+        - name: {{ include "discordo-web.name" . }}
+          image: "{{ .Values.image.repository }}:{{ .Values.image.tag }}"
+          imagePullPolicy: {{ .Values.image.pullPolicy | default "IfNotPresent" }}
+          ports:
+            - name: http
+              containerPort: 7681
+              protocol: TCP
+          # No readiness/liveness probe: ttyd -W spawns discordo as an interactive
+          # session over the TTY it serves, and an HTTP/TCP probe against 7681
+          # would itself open (and immediately drop) a terminal session on every
+          # probe tick -- indistinguishable from a real client connecting.
+          resources:
+            {{- toYaml .Values.resources | nindent 12 }}
+      restartPolicy: Always

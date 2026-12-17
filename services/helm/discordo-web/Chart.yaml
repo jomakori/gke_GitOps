@@ -1,0 +1,6 @@
+apiVersion: v2
+name: discordo-web
+description: ttyd web-terminal bridge to a discordo (Discord TUI) session — plain manifests, no auth, no persistence, gated only by Cloudflare Access
+type: application
+version: 0.1.0
+appVersion: "ttyd-1.7.7-discordo-976d758"
