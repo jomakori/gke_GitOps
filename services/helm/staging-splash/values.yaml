@@ -18,7 +18,7 @@ image:
   # -- Unprivileged nginx image; runs as uid 101 on port 8080.
   repository: nginxinc/nginx-unprivileged
   # -- Image tag.
-  tag: 1.25-alpine-slim
+  tag: 1.31-alpine-slim
 
 # -- Splash replicas; the page is static, so one is normally enough.
 replicas: 1
