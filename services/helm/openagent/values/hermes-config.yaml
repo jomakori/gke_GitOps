@@ -21,9 +21,7 @@ hermes-agent:
       provider: litellm
     fallback_providers:
       - provider: litellm
-        model: deepseek-v4-flash-go
-      - provider: litellm
-        model: qwen3.6-35b-local
+        model: claude-haiku-5-5
       - provider: litellm
         model: deepseek-v4-flash-direct
     providers:
