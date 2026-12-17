@@ -31,4 +31,4 @@ COPY --from=discordo-build /out/discordo /usr/local/bin/discordo
 COPY --from=ttyd-upstream /usr/bin/ttyd /usr/local/bin/ttyd
 EXPOSE 7681
 ENTRYPOINT ["/usr/bin/tini", "--"]
-CMD ["ttyd", "discordo"]
+CMD ["ttyd", "-W", "-p", "7681", "discordo"]
