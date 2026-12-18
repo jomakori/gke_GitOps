@@ -19,6 +19,12 @@ provider:
   # Bumped by hand when the provider package changes; Argo prunes old revisions.
   revisionActivationPolicy: Automatic
 
+providerEmail:
+  # Published fork sub-provider: Email Routing CRDs only (routingaddresses, routingrules, ...).
+  package: ghcr.io/jomakori/provider-cloudflare-email:v0.4.2-jomakori.5
+  packagePullPolicy: IfNotPresent
+  revisionActivationPolicy: Automatic
+
 functions:
   patchAndTransform:
     package: ghcr.io/crossplane-contrib/function-patch-and-transform:v0.11.1

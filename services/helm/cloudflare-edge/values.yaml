@@ -29,3 +29,12 @@ identityProvider:
   # ClusterSecretStore doppler-<config> must exist for this config.
   dopplerConfig: ci
   secretName: cloudflare-google-oauth
+
+# Routing is already enabled on maklab.net (MX/SPF/DKIM live); these MRs adopt
+# only the forwarding rule and destination address — no RoutingSettings/Dns/Catchall.
+emailRouting:
+  address: joe3rdwash@maklab.net
+  forwardTo: joe3rdwash@gmail.com
+  enabled: true
+  # Injected from crossplaneAccess.zoneId.
+  zoneId: ""

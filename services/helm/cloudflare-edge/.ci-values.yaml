@@ -5,3 +5,5 @@ tunnel:
 identityProvider:
   id: ""
   clientId: ""
+emailRouting:
+  zoneId: "00000000000000000000000000000000"

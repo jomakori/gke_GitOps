@@ -10,6 +10,10 @@ Cloudflare tunnel, its remote ingress config and the account Access IdP, adopted
 |-----|------|---------|-------------|
 | accountId | string | `""` |  |
 | clusterDomain | string | `"maklab.net"` |  |
+| emailRouting.address | string | `"joe3rdwash@maklab.net"` |  |
+| emailRouting.enabled | bool | `true` |  |
+| emailRouting.forwardTo | string | `"joe3rdwash@gmail.com"` |  |
+| emailRouting.zoneId | string | `""` |  |
 | identityProvider.clientId | string | `""` |  |
 | identityProvider.dopplerConfig | string | `"ci"` |  |
 | identityProvider.id | string | `""` |  |
