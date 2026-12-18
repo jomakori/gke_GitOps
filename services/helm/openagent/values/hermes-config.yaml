@@ -241,13 +241,8 @@ hermes-agent:
       max_iterations: 30
       reasoning_effort: medium
       max_concurrent_children: 8
-      fallback_providers:
-        - provider: litellm
-          model: claude-haiku-4-5
-        - provider: litellm
-          model: deepseek-v4-flash-go
-        - provider: litellm
-          model: deepseek-v4-flash-direct
+      # Pinned children switch providers through the distinct-layer OMO chains, not an in-child hop.
+      fallback_providers: []
       subagent_auto_approve: true
       max_spawn_depth: 3
 
@@ -256,8 +251,6 @@ hermes-agent:
         provider: litellm
         model: claude-sonnet-5
         fallback_providers:
-          - provider: litellm
-            model: claude-haiku-4-5
           - provider: litellm
             model: deepseek-v4-flash-go
           - provider: litellm
