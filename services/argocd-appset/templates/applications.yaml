@@ -103,7 +103,8 @@
       (dict "name" "accountId" "value" (required "crossplaneAccess.accountId" $ca.accountId))
       (dict "name" "tunnel.id" "value" (required "crossplaneAccess.tunnelId" $ca.tunnelId))
       (dict "name" "identityProvider.id" "value" (required "crossplaneAccess.identityProviderId" $ca.identityProviderId))
-      (dict "name" "identityProvider.clientId" "value" (required "crossplaneAccess.identityProviderClientId" $ca.identityProviderClientId)) }}
+      (dict "name" "identityProvider.clientId" "value" (required "crossplaneAccess.identityProviderClientId" $ca.identityProviderClientId))
+      (dict "name" "emailRouting.zoneId" "value" (required "crossplaneAccess.zoneId" $ca.zoneId)) }}
 {{-   if $.Values.clusterDomain }}
 {{-     $edgeParams = append $edgeParams (dict "name" "clusterDomain" "value" $.Values.clusterDomain) }}
 {{-   end }}
