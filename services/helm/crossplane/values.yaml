@@ -19,6 +19,13 @@ provider:
   # Bumped by hand when the provider package changes; Argo prunes old revisions.
   revisionActivationPolicy: Automatic
 
+providerFamily:
+  # Dependency of the zero and email sub-providers; pinned explicitly so both
+  # sub-providers resolve against the same family release.
+  package: ghcr.io/jomakori/provider-family-cloudflare:v0.4.2-jomakori.5
+  packagePullPolicy: IfNotPresent
+  revisionActivationPolicy: Automatic
+
 providerEmail:
   # Published fork sub-provider: Email Routing CRDs only (routingaddresses, routingrules, ...).
   package: ghcr.io/jomakori/provider-cloudflare-email:v0.4.2-jomakori.5

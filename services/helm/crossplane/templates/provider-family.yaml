@@ -1,0 +1,10 @@
+apiVersion: pkg.crossplane.io/v1
+kind: Provider
+metadata:
+  name: jomakori-provider-family-cloudflare
+  annotations:
+    argocd.argoproj.io/sync-wave: "-1"
+spec:
+  package: {{ .Values.providerFamily.package }}
+  packagePullPolicy: {{ .Values.providerFamily.packagePullPolicy }}
+  revisionActivationPolicy: {{ .Values.providerFamily.revisionActivationPolicy }}
