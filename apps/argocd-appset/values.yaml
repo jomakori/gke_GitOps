@@ -50,7 +50,7 @@ odmcp:
       dopplerConfig: odmcp
 
 # Moviebox Stremio addon — production only, public host. Config lives in the
-# `apps` Doppler project as `moviebox_prd` (store `doppler-moviebox-prd`).
+# `apps_2` Doppler project as `moviebox_prd` (store `doppler-moviebox-prd`).
 moviebox:
   environment:
     production:

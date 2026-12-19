@@ -77,7 +77,7 @@ clusterSecretStores:
     config: odmcp
   # Moviebox Stremio addon: prd-only config, renders `doppler-moviebox-prd`.
   moviebox-prd:
-    project: apps
+    project: apps_2
     config: moviebox_prd
 
 # PodDisruptionBudget for the secrets controller. 2 replicas; every workload's secrets
