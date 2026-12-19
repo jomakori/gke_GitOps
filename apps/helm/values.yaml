@@ -313,7 +313,7 @@ moviebox:
     retryTimeout: 5s
   environments:
     production:
-      tag: "0.1.0"
+      tag: "0.2.0"
       subdomain: moviebox
   service:
     port: 8080
