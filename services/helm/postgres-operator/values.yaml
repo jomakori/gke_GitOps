@@ -216,6 +216,7 @@ postgres:
         - name: moviebox
           passwordKey: MOVIEBOX_PG_PASSWORD
           initSqlKey: MOVIEBOX_INIT_SQL
+          dbInitSqlKey: MOVIEBOX_DB_INIT_SQL
           databases:
             - name: moviebox
       backups:
