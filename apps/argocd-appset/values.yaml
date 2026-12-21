@@ -49,6 +49,13 @@ odmcp:
     production:
       dopplerConfig: odmcp
 
+# Moviebox Stremio addon — production only, public host. Config lives in the
+# `apps_2` Doppler project as `moviebox_prd` (store `doppler-moviebox-prd`).
+moviebox:
+  environment:
+    production:
+      dopplerConfig: moviebox_prd
+
 # App Configurations — key = app name (used for Application metadata.name + chart lookup)
 apps:
   # PROD — this entry renders the apps/helm umbrella (helmPath below) for the
@@ -211,3 +218,35 @@ apps:
       # are written together, so a tag can never render against a stale flag.
       - name: strands.enable_staging
         value: "{{ .Values.strands.environment.staging.enable }}"
+
+  # Moviebox Stremio addon: public production host with its own app-level
+  # allowlist login, so no `enable_private` / `privateHosts` entry gates it.
+  # No staging/preview block.
+  moviebox:
+    enable: true
+    syncWave: "6"
+    helmPath: apps/helm/
+    destNamespace: argocd
+    argocdNamespace: argocd
+    argoProject: default
+    finalizers:
+      - resources-finalizer.argocd.argoproj.io
+    selfHeal: true
+    # Injects moviebox.enable_domain=true so the umbrella renders the
+    # VirtualService for moviebox.maklab.net.
+    gateways:
+      enable_public: true
+    syncOptions:
+      - CreateNamespace=true
+    ignoreDifferences:
+      - group: apps
+        kind: Deployment
+        jsonPointers:
+          - /spec/replicas
+    parameters:
+      - name: appName
+        value: "moviebox"
+      - name: moviebox.environments.production.dopplerConfig
+        value: "{{ .Values.moviebox.environment.production.dopplerConfig }}"
+      - name: moviebox.enable_staging
+        value: "false"

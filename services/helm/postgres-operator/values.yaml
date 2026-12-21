@@ -211,6 +211,13 @@ postgres:
           initSqlKey: OPENAGENT_INIT_SQL
           databases:
             - name: litellm
+        # Moviebox Stremio addon: own role/database inside the shared pg-main
+        # cluster (no PVC, no second SGCluster). DATABASE_URL rides envFrom.
+        - name: moviebox
+          passwordKey: MOVIEBOX_PG_PASSWORD
+          initSqlKey: MOVIEBOX_INIT_SQL
+          databases:
+            - name: moviebox
       backups:
         enabled: true
         cronSchedule: "0 2 */2 * *"           # EVERY 2 DAYS @02:00 (centralized cluster — user requirement)
