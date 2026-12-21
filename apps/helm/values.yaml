@@ -306,6 +306,7 @@ moviebox:
   enable_istio: true
   image:
     repository: ghcr.io/jomakori/moviebox-stremio-addon
+    pullSecret: true
   istio:
     gateway: istio-system/maklab-gateway
     requestTimeout: 30s
@@ -315,6 +316,7 @@ moviebox:
     production:
       tag: "0.2.1"
       subdomain: moviebox
+      dopplerKeysRegexp: "^(ALLOWED_EMAILS|CRED_ENC_KEY_.*|DATABASE_URL|MOVIEBOX_.*)$"
   service:
     port: 8080
     # Distroless static non-root image (uid 65532); no shell, no volume.
