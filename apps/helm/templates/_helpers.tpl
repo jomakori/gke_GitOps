@@ -179,7 +179,7 @@ spec:
     template:
       type: kubernetes.io/dockerconfigjson
       data:
-        .dockerconfigjson: "{{`{{ .dockerconfig | toString | b64enc }}`}}"
+        .dockerconfigjson: "{{`{{ .dockerconfig | toString }}`}}"
   data:
     - secretKey: dockerconfig
       remoteRef:
