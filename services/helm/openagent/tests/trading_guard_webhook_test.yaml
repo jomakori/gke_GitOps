@@ -33,7 +33,7 @@ tests:
           path: data["config.yaml"]
           pattern: "place_order|cancel_order|arm_state"
 
-  - it: exposes only the API port
+  - it: exposes the API port and the trading-alert webhook port
     template: templates/apps.yaml
     documentIndex: 0
     asserts:
@@ -47,7 +47,7 @@ tests:
             port: 8642
             targetPort: 8642
             protocol: TCP
-      - notContains:
+      - contains:
           path: spec.ports
           content:
             name: webhook
@@ -55,10 +55,10 @@ tests:
             targetPort: 8644
             protocol: TCP
 
-  - it: leaves the webhook listener disabled
+  - it: enables the webhook listener for trading alerts
     template: charts/hermes-agent/templates/deployment.yaml
     asserts:
-      - notContains:
+      - contains:
           path: spec.template.spec.containers[0].env
           content:
             name: WEBHOOK_ENABLED

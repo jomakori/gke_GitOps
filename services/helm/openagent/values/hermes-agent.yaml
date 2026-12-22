@@ -48,6 +48,15 @@ hermes-agent:
       value: "https://openagent.maklab.net"
     - name: CARGO_BUILD_JOBS
       value: "2"
+    - name: WEBHOOK_ENABLED
+      value: "true"
+    - name: WEBHOOK_PORT
+      value: "8644"
+    - name: WEBHOOK_SECRET
+      valueFrom:
+        secretKeyRef:
+          name: openagent-secrets
+          key: HERMES_WEBHOOK_SECRET
   extraVolumes:
     - name: hermes-hooks
       configMap:
