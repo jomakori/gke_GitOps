@@ -257,6 +257,24 @@ hermes-agent:
           resources: false
           prompts: false
 
+      trading_production:
+        lazy: true
+        # Live Alpaca-backed engine. Read-only on purpose: no place_order,
+        # cancel_order, kill or arm_state in the include list below — a
+        # separate (never-reused) prod token, distinct from staging's
+        # TRADING_MCP_HTTP_TOKEN. Hardcoded: -f values are not templated and
+        # hermes-agent renders config without tpl; keep in sync with
+        # tickerlight.mcp.production.
+        url: "http://tickerlight-production.tickerlight-production.svc.cluster.local:8090/mcp"
+        headers:
+          Authorization: "Bearer ${TRADING_MCP_PROD_HTTP_TOKEN}"
+        timeout: 60
+        connect_timeout: 60
+        tools:
+          include: [caps_status, positions, account, list_orders, audit, quote]
+          resources: false
+          prompts: false
+
       opendesign:
         lazy: true
         url: "http://odmcp-production.odmcp-production.svc.cluster.local/mcp"

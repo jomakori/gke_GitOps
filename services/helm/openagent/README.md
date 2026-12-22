@@ -250,6 +250,8 @@ go run ./.assets/scripts/gitopsctl/cmd/gitopsctl mcp verify \
 | storageGc.cron.schedule | string | `"*/15 * * * *"` |  |
 | storageGc.cron.warnPercent | int | `72` |  |
 | storageGc.usedPercentMark | int | `80` |  |
+| tickerlight.mcp.production.host | string | `"tickerlight-production.tickerlight-production.svc.cluster.local"` |  |
+| tickerlight.mcp.production.port | int | `8090` |  |
 | tickerlight.mcp.staging.host | string | `"tickerlight-staging.tickerlight-staging.svc.cluster.local"` |  |
 | tickerlight.mcp.staging.port | int | `8090` |  |
 | tools.image.pullPolicy | string | `"IfNotPresent"` |  |
