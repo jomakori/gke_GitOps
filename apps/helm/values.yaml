@@ -314,9 +314,9 @@ moviebox:
     retryTimeout: 5s
   environments:
     production:
-      tag: "0.2.3"
+      tag: "0.3.0"
       subdomain: moviebox
-      dopplerKeysRegexp: "^(ALLOWED_EMAILS|CRED_ENC_KEY_.*|DATABASE_URL|MOVIEBOX_.*)$"
+      dopplerKeysRegexp: "^(ALLOWED_EMAILS|CRED_ENC_KEY_.*|DATABASE_URL|MOVIEBOX_.*|GOOGLE_OAUTH_.*)$"
   service:
     port: 8080
     # Distroless static non-root image (uid 65532); no shell, no volume.
