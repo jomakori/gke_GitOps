@@ -1,0 +1,85 @@
+suite: trading alert webhook route (engine -> :8644/webhooks/tickerlight-alerts -> discord)
+release:
+  name: openagent
+  namespace: openagent
+
+# The chart renders config.yaml through migrate-config.py, so the document is
+# sorted with two-space nesting; the patterns below match that output, not the
+# values.yaml spelling.
+tests:
+  - it: enables the webhook listener with its port on the hermes-agent container
+    template: charts/hermes-agent/templates/deployment.yaml
+    asserts:
+      - contains:
+          path: spec.template.spec.containers[0].env
+          content:
+            name: WEBHOOK_ENABLED
+            value: "true"
+      - contains:
+          path: spec.template.spec.containers[0].env
+          content:
+            name: WEBHOOK_PORT
+            value: "8644"
+      - contains:
+          path: spec.template.spec.containers[0].env
+          content:
+            name: WEBHOOK_SECRET
+            valueFrom:
+              secretKeyRef:
+                name: openagent-secrets
+                key: HERMES_WEBHOOK_SECRET
+
+  - it: declares the tickerlight-alerts route as a deliver-only discord route
+    template: charts/hermes-agent/templates/configmap.yaml
+    asserts:
+      - matchRegex:
+          path: data["config.yaml"]
+          pattern: "(?m)^  webhook:$"
+      - matchRegex:
+          path: data["config.yaml"]
+          pattern: "(?m)^    enabled: true$"
+      - matchRegex:
+          path: data["config.yaml"]
+          pattern: "(?m)^    port: 8644$"
+      - matchRegex:
+          path: data["config.yaml"]
+          pattern: "(?m)^      tickerlight-alerts:$"
+      - matchRegex:
+          path: data["config.yaml"]
+          pattern: "(?m)^        deliver: discord$"
+      - matchRegex:
+          path: data["config.yaml"]
+          pattern: "(?m)^        deliver_only: true$"
+      - matchRegex:
+          path: data["config.yaml"]
+          pattern: '(?m)^          chat_id: "1547342299237843055"$'
+      - matchRegex:
+          path: data["config.yaml"]
+          pattern: "(?m)^        signature: generic$"
+      # No secret value should ever be committed to the config — the global
+      # WEBHOOK_SECRET env (from the Secret, not this ConfigMap) covers it.
+      - notMatchRegex:
+          path: data["config.yaml"]
+          pattern: "(?m)^        secret:"
+
+  - it: exposes the webhook port alongside the API port on the hermes-api Service
+    template: templates/apps.yaml
+    documentIndex: 0
+    asserts:
+      - equal:
+          path: spec.type
+          value: ClusterIP
+      - contains:
+          path: spec.ports
+          content:
+            name: api
+            port: 8642
+            targetPort: 8642
+            protocol: TCP
+      - contains:
+          path: spec.ports
+          content:
+            name: webhook
+            port: 8644
+            targetPort: 8644
+            protocol: TCP

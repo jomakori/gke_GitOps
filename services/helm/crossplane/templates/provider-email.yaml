@@ -1,0 +1,10 @@
+apiVersion: pkg.crossplane.io/v1
+kind: Provider
+metadata:
+  name: provider-cloudflare-email
+  annotations:
+    argocd.argoproj.io/sync-wave: "0"
+spec:
+  package: {{ .Values.providerEmail.package }}
+  packagePullPolicy: {{ .Values.providerEmail.packagePullPolicy }}
+  revisionActivationPolicy: {{ .Values.providerEmail.revisionActivationPolicy }}

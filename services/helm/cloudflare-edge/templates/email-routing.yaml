@@ -1,0 +1,25 @@
+{{- if .Values.emailRouting.enabled }}
+{{- $zoneId := required "emailRouting.zoneId is required when emailRouting.enabled" .Values.emailRouting.zoneId }}
+# Forwarding rule adopted from the already-enabled zone. Destination
+# joe3rdwash@gmail.com is pre-existing and verified; the API token cannot
+# observe RoutingAddress, so only the rule is managed here.
+apiVersion: email.upjet-cloudflare.upbound.io/v1alpha1
+kind: RoutingRule
+metadata:
+  name: joe3rdwash
+  namespace: crossplane-system
+spec:
+  forProvider:
+    zoneId: {{ $zoneId | quote }}
+    name: joe3rdwash
+    enabled: true
+    priority: 0
+    matchers:
+      - type: literal
+        field: to
+        value: {{ .Values.emailRouting.address | quote }}
+    actions:
+      - type: forward
+        value:
+          - {{ .Values.emailRouting.forwardTo | quote }}
+{{- end }}

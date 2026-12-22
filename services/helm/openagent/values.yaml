@@ -19,11 +19,14 @@ tools:
 hermes:
   enabled: true
 
-# Hermes -> tickerlight MCP peer (one consumer today).
+# Hermes -> tickerlight MCP peer (staging + production, both read-only).
 tickerlight:
   mcp:
     staging:
       host: tickerlight-staging.tickerlight-staging.svc.cluster.local
+      port: 8090
+    production:
+      host: tickerlight-production.tickerlight-production.svc.cluster.local
       port: 8090
 
 # ── Storage GC gate ─────────────────────────────────────────────────

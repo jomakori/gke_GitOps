@@ -1,0 +1,214 @@
+suite: tickerlight publishes the engine sidecar on both environments
+templates:
+  - templates/app.yaml
+  - templates/networkpolicy.yaml
+release:
+  name: tickerlight
+  namespace: tickerlight-production
+
+# Tickerlight renders both environments from templates/app.yaml; each test
+# selects its document by metadata.name so document order is not part of the
+# contract. Production joins staging in binding the engine to the pod address
+# and publishing port 8090 inside the cluster, while the console port 80 stays
+# open to every namespace.
+set:
+  appName: tickerlight
+  tickerlight:
+    enable_staging: true
+
+tests:
+  # -- production --------------------------------------------------------
+  - it: binds the production engine to the pod address
+    template: templates/app.yaml
+    documentSelector:
+      path: kind
+      value: Deployment
+    set:
+      tickerlight:
+        enable_staging: false
+    asserts:
+      - equal:
+          path: metadata.name
+          value: tickerlight-production
+      - equal:
+          path: spec.template.spec.containers[1].name
+          value: engine
+      - contains:
+          path: spec.template.spec.containers[1].env
+          content:
+            name: TRADING_MCP_HTTP_ADDR
+            value: "0.0.0.0:8090"
+      - contains:
+          path: spec.template.spec.containers[1].env
+          content:
+            name: TRADING_MCP_HTTP_ALLOW_NON_LOOPBACK
+            value: "true"
+      - notContains:
+          path: spec.template.spec.containers[1].env
+          content:
+            name: TRADING_MCP_HTTP_ADDR
+            value: "127.0.0.1:8090"
+      - contains:
+          path: spec.template.spec.containers[1].env
+          content:
+            name: TRADING_ALERT_WEBHOOK_URL
+            valueFrom:
+              secretKeyRef:
+                key: TRADING_ALERT_WEBHOOK_URL
+                name: tickerlight-production-vars
+                optional: true
+
+  - it: exposes the production mcp port 8090 without moving the console port 80
+    template: templates/app.yaml
+    documentSelector:
+      path: kind
+      value: Service
+    set:
+      tickerlight:
+        enable_staging: false
+    asserts:
+      - isKind:
+          of: Service
+      - equal:
+          path: metadata.name
+          value: tickerlight-production
+      - contains:
+          path: spec.ports
+          content:
+            name: http
+            protocol: TCP
+            port: 80
+            targetPort: 8080
+      - contains:
+          path: spec.ports
+          content:
+            name: mcp
+            protocol: TCP
+            port: 8090
+            targetPort: 8090
+      - lengthEqual:
+          path: spec.ports
+          count: 2
+
+  - it: admits only the openagent namespace to production port 8090
+    template: templates/app.yaml
+    documentSelector:
+      path: metadata.name
+      value: tickerlight-production-sidecar
+    set:
+      tickerlight:
+        enable_staging: false
+    asserts:
+      - isKind:
+          of: NetworkPolicy
+      - equal:
+          path: metadata.name
+          value: tickerlight-production-sidecar
+      - equal:
+          path: metadata.namespace
+          value: tickerlight-production
+      - equal:
+          path: spec.podSelector.matchLabels.app
+          value: tickerlight
+      - equal:
+          path: spec.podSelector.matchLabels.env
+          value: production
+      - lengthEqual:
+          path: spec.ingress
+          count: 2
+      # Console port: open, no peer restriction.
+      - equal:
+          path: spec.ingress[0].ports[0].port
+          value: 8080
+      - notExists:
+          path: spec.ingress[0].from
+      # Sidecar port: exactly one peer, the openagent namespace.
+      - lengthEqual:
+          path: spec.ingress[1].from
+          count: 1
+      - equal:
+          path: spec.ingress[1].from[0].namespaceSelector.matchLabels["kubernetes.io/metadata.name"]
+          value: openagent
+      - equal:
+          path: spec.ingress[1].ports[0].port
+          value: 8090
+
+  # -- staging (unchanged) -----------------------------------------------
+  - it: keeps the staging engine on the pod address
+    template: templates/app.yaml
+    documentSelector:
+      path: kind
+      value: Deployment
+    set:
+      tickerlight:
+        enable_production: false
+    asserts:
+      - equal:
+          path: metadata.name
+          value: tickerlight-staging
+      - contains:
+          path: spec.template.spec.containers[1].env
+          content:
+            name: TRADING_MCP_HTTP_ADDR
+            value: "0.0.0.0:8090"
+      - contains:
+          path: spec.template.spec.containers[1].env
+          content:
+            name: TRADING_MCP_HTTP_ALLOW_NON_LOOPBACK
+            value: "true"
+
+  - it: keeps the staging mcp port 8090 and console port 80
+    template: templates/app.yaml
+    documentSelector:
+      path: kind
+      value: Service
+    set:
+      tickerlight:
+        enable_production: false
+    asserts:
+      - isKind:
+          of: Service
+      - equal:
+          path: metadata.name
+          value: tickerlight-staging
+      - contains:
+          path: spec.ports
+          content:
+            name: http
+            protocol: TCP
+            port: 80
+            targetPort: 8080
+      - contains:
+          path: spec.ports
+          content:
+            name: mcp
+            protocol: TCP
+            port: 8090
+            targetPort: 8090
+      - lengthEqual:
+          path: spec.ports
+          count: 2
+
+  - it: keeps the staging NetworkPolicy admitting only openagent on 8090
+    template: templates/app.yaml
+    documentSelector:
+      path: metadata.name
+      value: tickerlight-staging-sidecar
+    set:
+      tickerlight:
+        enable_production: false
+    asserts:
+      - isKind:
+          of: NetworkPolicy
+      - equal:
+          path: metadata.name
+          value: tickerlight-staging-sidecar
+      - equal:
+          path: spec.ingress[0].ports[0].port
+          value: 8080
+      - equal:
+          path: spec.ingress[1].from[0].namespaceSelector.matchLabels["kubernetes.io/metadata.name"]
+          value: openagent
+      - equal:
+          path: spec.ingress[1].ports[0].port
+          value: 8090

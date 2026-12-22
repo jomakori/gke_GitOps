@@ -70,10 +70,16 @@
        unchanged. */}}
 {{- $sidecar     := $env.sidecar | default dict }}
 {{- $fullDomain  := printf "%s.%s" $subdomain $domain }}
-{{- /* The ECR pull secret belongs to the shared registry; an app naming its own
-       (public) registry gets no Secret — an empty kubernetes.io/dockercfg is rejected
-       by the API, which fails the entire sync (not just that one resource). */}}
-{{- $imagePullSecret := ternary (printf "%s-registry" $namespace) "" (empty (($app.image | default dict).repository)) }}
+{{- /* ECR is the shared registry default. An app naming its own registry gets no
+       ECR Secret; when that registry is private it opts into image.pullSecret and
+       the chart renders an ExternalSecret-built dockerconfigjson from Doppler. */}}
+{{- $customRepo := not (empty (($app.image | default dict).repository)) }}
+{{- $pullSecretEnabled := ne (printf "%v" (($app.image | default dict).pullSecret | default false)) "false" }}
+{{- $imagePullSecret := ternary "" (printf "%s-registry" $namespace) $customRepo }}
+{{- if and $customRepo $pullSecretEnabled }}
+{{-   if not $env.dopplerConfig }}{{ fail (printf "app %s sets image.pullSecret without dopplerConfig" $appName) }}{{ end }}
+{{-   $imagePullSecret = printf "%s-ghcr" $namespace }}
+{{- end }}
 
 {{- /* ── Istio routing config (app-level overrides) ────────────── */}}
 {{- $istioSpec     := $app.istio | default dict }}
@@ -113,7 +119,7 @@ secrets:
   - name: {{ $imagePullSecret }}
 {{- end }}
 
-{{- if $imagePullSecret }}
+{{- if not $customRepo }}
 ---
 apiVersion: v1
 kind: Secret
@@ -150,7 +156,34 @@ spec:
   dataFrom:
     - find:
         name:
-          regexp: .*
+          regexp: {{ $env.dopplerKeysRegexp | default ".*" | quote }}
+{{- end }}
+
+{{- if and $customRepo $pullSecretEnabled }}
+---
+apiVersion: external-secrets.io/v1
+kind: ExternalSecret
+metadata:
+  name: {{ $namespace }}-ghcr
+  namespace: {{ $namespace }}
+  annotations:
+    argocd.argoproj.io/sync-wave: "-1"
+spec:
+  secretStoreRef:
+    kind: ClusterSecretStore
+    name: doppler-{{ $env.dopplerConfig | replace "_" "-" }}
+  refreshInterval: 24h
+  target:
+    name: {{ $namespace }}-ghcr
+    creationPolicy: Owner
+    template:
+      type: kubernetes.io/dockerconfigjson
+      data:
+        .dockerconfigjson: "{{`{{ .dockerconfig | toString }}`}}"
+  data:
+    - secretKey: dockerconfig
+      remoteRef:
+        key: GHCR_DOCKERCONFIG
 {{- end }}
 
 {{- /* ── Cluster access for a console host (OKT-159 / DEV-36) ────── */}}

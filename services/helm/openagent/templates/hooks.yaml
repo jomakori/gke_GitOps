@@ -7,6 +7,13 @@
 {{- fail (printf "tickerlight.mcp.staging (%s) disagrees with hermes-agent.config.mcp_servers.trading_staging.url (%s); -f values are not templated, update both" $tlUrl $hermesMcp.trading_staging.url) -}}
 {{- end -}}
 {{- end }}
+{{- $tlProd := .Values.tickerlight.mcp.production | default dict -}}
+{{- if and $hermesMcp $hermesMcp.trading_production $tlProd.host -}}
+{{- $tlProdUrl := printf "http://%s:%v/mcp" $tlProd.host $tlProd.port -}}
+{{- if ne $tlProdUrl $hermesMcp.trading_production.url -}}
+{{- fail (printf "tickerlight.mcp.production (%s) disagrees with hermes-agent.config.mcp_servers.trading_production.url (%s); -f values are not templated, update both" $tlProdUrl $hermesMcp.trading_production.url) -}}
+{{- end -}}
+{{- end }}
 apiVersion: v1
 kind: ConfigMap
 metadata:

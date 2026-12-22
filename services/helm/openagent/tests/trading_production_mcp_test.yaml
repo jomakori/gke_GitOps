@@ -1,0 +1,47 @@
+suite: trading_production MCP entry and endpoint drift guard
+release:
+  name: openagent
+  namespace: openagent
+
+# The chart renders config.yaml through migrate-config.py, so the document is
+# sorted with two-space nesting; the patterns below match that output, not the
+# values.yaml spelling. The MCP entry lives in values/hermes-mcp-servers.yaml,
+# passed as an overlay by the repo's helm-unittest wrapper.
+tests:
+  - it: renders trading_production read-only with its own token
+    template: charts/hermes-agent/templates/configmap.yaml
+    asserts:
+      - matchRegex:
+          path: data["config.yaml"]
+          pattern: "(?m)^ {2}trading_production:$"
+      - matchRegex:
+          path: data["config.yaml"]
+          pattern: '(?m)^ {6}include:\n {6}- caps_status\n {6}- positions\n {6}- account\n {6}- list_orders\n {6}- audit\n {6}- quote$'
+      - matchRegex:
+          path: data["config.yaml"]
+          pattern: '(?m)^ {2}trading_production:$\n {4}connect_timeout: 60$\n {4}headers:$\n {6}Authorization: Bearer \$\{TRADING_MCP_PROD_HTTP_TOKEN\}$\n {4}lazy: true$\n {4}timeout: 60$\n {4}tools:$\n {6}include:$\n {6}- caps_status$\n {6}- positions$\n {6}- account$\n {6}- list_orders$\n {6}- audit$\n {6}- quote$\n {6}prompts: false$\n {6}resources: false$\n {4}url: http://tickerlight-production\.tickerlight-production\.svc\.cluster\.local:8090/mcp$'
+
+  - it: keeps trading_staging on its own token and URL
+    template: charts/hermes-agent/templates/configmap.yaml
+    asserts:
+      - matchRegex:
+          path: data["config.yaml"]
+          pattern: '(?m)^ {2}trading_staging:$\n {4}connect_timeout: 60$\n {4}headers:$\n {6}Authorization: Bearer \$\{TRADING_MCP_HTTP_TOKEN\}$\n {4}lazy: true$\n {4}timeout: 60$\n {4}tools:$\n {6}include:$\n {6}- caps_status$\n {6}- positions$\n {6}- account$\n {6}- list_orders$\n {6}- audit$\n {6}- quote$\n {6}prompts: false$\n {6}resources: false$\n {4}url: http://tickerlight-staging\.tickerlight-staging\.svc\.cluster\.local:8090/mcp$'
+
+  - it: never mentions the mutating tools for trading_production
+    template: charts/hermes-agent/templates/configmap.yaml
+    asserts:
+      - notMatchRegex:
+          path: data["config.yaml"]
+          pattern: "(?m)^ {6}- (?:place_order|cancel_order|kill|arm_state)$"
+
+  - it: fails the render when tickerlight.mcp.production disagrees with the MCP URL
+    template: templates/hooks.yaml
+    set:
+      tickerlight:
+        mcp:
+          production:
+            host: tickerlight.staging.example
+    asserts:
+      - failedTemplate:
+          errorPattern: "tickerlight\\.mcp\\.production \\(http://tickerlight\\.staging\\.example:8090/mcp\\) disagrees with hermes-agent\\.config\\.mcp_servers\\.trading_production\\.url"

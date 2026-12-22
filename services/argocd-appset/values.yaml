@@ -43,6 +43,8 @@ crossplaneAccess:
   tunnelId: "22c69db0-33cf-473a-8654-84f2208ff12f"
   identityProviderId: "dd196084-adc2-43ce-a6fd-b14cad588e13"
   identityProviderClientId: "591553478034-eb6f9u11fgepvr6eatj5arsqtqugk3bv.apps.googleusercontent.com"
+  # maklab.net zone, for Email Routing rules.
+  zoneId: "16286fb350b215fd650ea4c97c9c5a70"
 
 # Service Configurations
 services:

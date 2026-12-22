@@ -18,6 +18,10 @@ spec:
       port: 8642
       targetPort: 8642
       protocol: TCP
+    - name: webhook
+      port: 8644
+      targetPort: 8644
+      protocol: TCP
 
 ---
 apiVersion: networking.istio.io/v1

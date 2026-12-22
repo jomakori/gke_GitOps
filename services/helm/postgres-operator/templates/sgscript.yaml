@@ -32,6 +32,16 @@ spec:
           name: pg-secrets
           key: {{ $u.initSqlKey | quote }}
     {{- end }}
+    {{- range $i, $u := $initUsers }}
+    {{- if $u.dbInitSqlKey }}
+    - id: {{ add (len $initUsers) $i }}
+      name: init-{{ $u.name }}-db
+      scriptFrom:
+        secretKeyRef:
+          name: pg-secrets
+          key: {{ $u.dbInitSqlKey | quote }}
+    {{- end }}
+    {{- end }}
 ---
 {{- end }}
 {{- end }}

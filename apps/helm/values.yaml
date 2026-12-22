@@ -55,10 +55,10 @@ openkite:
     staging:
       # Single-label host: a third DNS label has no certificate under the wildcard.
       subdomain: staging-openkite
-      tag: v1.28.5
+      tag: v1.31.4
     production:
       # Released image; the openkite Release workflow rewrites this on every release.
-      tag: v1.28.5
+      tag: v1.31.4
   service:
     # Container port: the Service is 80 and routes here.
     port: 8080
@@ -90,11 +90,11 @@ tickerlight:
       tag: v0.6.4
       # ── Engine MCP listener: published inside the cluster ──────────────
       # The engine container below binds 127.0.0.1:8090, so only the console
-      # in the same pod can reach it. Staging binds the pod address instead,
-      # adds a second Service port for it, and admits the `openagent`
-      # namespace to that port and nothing else (templates/networkpolicy.yaml).
-      # Production declares no `sidecar` block, so it keeps the loopback
-      # address, the single console port, and no NetworkPolicy.
+      # in the same pod can reach it. Both staging and production bind the
+      # pod address instead, add a second Service port for it, and admit the
+      # `openagent` namespace to that port and nothing else
+      # (templates/networkpolicy.yaml). The console port (80) stays open to
+      # every namespace in both environments.
       sidecar:
         # Which service.extraContainers entry these settings apply to.
         container: engine
@@ -120,13 +120,31 @@ tickerlight:
           - TRADING_ALERT_WEBHOOK_SECRET
     production:
       subdomain: trade
-      tag: v0.6.7
+      tag: v0.7.0
       # The console may open an arming window and trip or close it only here: it
       # needs the engine's admin URL, and an environment without this key renders
       # no forms and no routes. Who may use them is the Cloudflare Access policy
       # on the host, not anything in this file.
       env:
         TICKERLIGHT_ENGINE_ADMIN_URL: "http://127.0.0.1:8090"
+      # Engine MCP listener, read-only consumer (Hermes' trading_production MCP
+      # entry). Mirrors staging's sidecar block exactly: same port, namespace
+      # allowlist and env overrides. Machine-to-machine only — no Cloudflare
+      # host, no Istio host entry; the NetworkPolicy (templates/networkpolicy.yaml)
+      # admits only `openagent` to this port, while the console port (80) stays
+      # open to every namespace as before.
+      sidecar:
+        container: engine
+        port: 8090
+        portName: mcp
+        fromNamespaces:
+          - openagent
+        env:
+          TRADING_MCP_HTTP_ADDR: "0.0.0.0:8090"
+          TRADING_MCP_HTTP_ALLOW_NON_LOOPBACK: "true"
+        secretEnv:
+          - TRADING_ALERT_WEBHOOK_URL
+          - TRADING_ALERT_WEBHOOK_SECRET
   service:
     port: 8080
     # The console reads the journal and the engine's status snapshot, and asks
@@ -264,7 +282,7 @@ strands:
       # Released image. metadata-action strips the leading `v` from a semver
       # tag, so release v0.1.0 publishes as `0.1.0` — pinned by tag, never
       # `latest`, so a sync cannot move this Deployment on its own.
-      tag: "0.28.0"
+      tag: "0.30.0"
       subdomain: strands
   service:
     port: 8080
@@ -297,6 +315,59 @@ strands:
       # shared data/pg-main cluster. DATABASE_URL therefore rides envFrom
       # (<namespace>-vars) from Doppler like every other key, and this app owns
       # no SGCluster.
+# Moviebox Stremio addon — public production host. The app runs its own
+# allowlist/settings login, so moviebox.maklab.net is deliberately NOT in
+# services/helm/istio `privateHosts`: no Cloudflare Access app in front of it.
+moviebox:
+  enable_staging: false
+  enable_istio: true
+  image:
+    repository: ghcr.io/jomakori/moviebox-stremio-addon
+    pullSecret: true
+  istio:
+    gateway: istio-system/maklab-gateway
+    requestTimeout: 30s
+    retryAttempts: 2
+    retryTimeout: 5s
+  environments:
+    production:
+      tag: "0.3.1"
+      subdomain: moviebox
+      dopplerKeysRegexp: "^(ALLOWED_EMAILS|CRED_ENC_KEY_.*|DATABASE_URL|MOVIEBOX_.*|GOOGLE_OAUTH_.*)$"
+  service:
+    port: 8080
+    # Distroless static non-root image (uid 65532); no shell, no volume.
+    podSecurityContext:
+      runAsNonRoot: true
+      runAsUser: 65532
+      runAsGroup: 65532
+    containerSecurityContext:
+      allowPrivilegeEscalation: false
+      capabilities:
+        drop:
+          - ALL
+    resourceRequests:
+      cpu: 100m
+      memory: 256Mi
+    resourceLimits:
+      cpu: 500m
+      memory: 512Mi
+    readinessProbe:
+      httpGet:
+        path: /healthz
+        port: 8080
+      initialDelaySeconds: 3
+      periodSeconds: 10
+      timeoutSeconds: 3
+      failureThreshold: 3
+    livenessProbe:
+      httpGet:
+        path: /healthz
+        port: 8080
+      initialDelaySeconds: 10
+      periodSeconds: 20
+      timeoutSeconds: 3
+      failureThreshold: 3
 # OpenDesign MCP wrapper (app name odmcp) — one small process over the OpenDesign daemon's
 # chat + project-file API. It exists for two reasons: MCP tools so an agent can
 # read/rewrite project files and drive runs without a browser, and a public
