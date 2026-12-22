@@ -5,7 +5,7 @@ hermes-agent:
       codegraph:
         lazy: true
         command: "npx"
-        args: ["-y", "@colbymchenry/codegraph@1.6.0", "serve", "--mcp"]
+        args: ["-y", "@colbymchenry/codegraph@1.6.2", "serve", "--mcp"]
         connect_timeout: 180
         idle_timeout_seconds: 1800
         max_lifetime_seconds: 21600
@@ -223,27 +223,6 @@ hermes-agent:
           resources: false
           prompts: false
 
-      lob:
-        lazy: true
-        command: "npx"
-        args: ["-y", "lob-mcp@1.5.6"]
-        connect_timeout: 180
-        idle_timeout_seconds: 1800
-        max_lifetime_seconds: 21600
-        env:
-          # Required: backs previews and is the fallback for every call.
-          LOB_TEST_API_KEY: "${LOB_TEST_API_KEY}"
-          # Optional: enables live-account reads/commits; stays test-only without it.
-          LOB_LIVE_API_KEY: "${LOB_LIVE_API_KEY}"
-          # Keep physical-mail commits on the test key until explicitly opted in.
-          LOB_LIVE_MODE: "false"
-          npm_config_cache: "/opt/data/.npm-mcp/lob"
-        auth_probe: {tool: lob_letters_list, args: {limit: 1}}
-        tools:
-          resources: false
-          prompts: false
-          include: [lob_letters_preview, lob_letters_create, lob_letters_list, lob_letters_get, lob_letters_cancel, lob_postcards_preview, lob_postcards_create, lob_postcards_list, lob_postcards_get, lob_postcards_cancel, lob_us_verifications_create, lob_us_verifications_get, lob_us_autocompletions_create, lob_intl_verifications_create, lob_bulk_us_verifications_create, lob_bulk_intl_verifications_create, lob_identity_validation]
-
       trading_staging:
         lazy: true
         # Hardcoded: -f values are not templated and hermes-agent renders config without tpl; keep in sync with tickerlight.mcp.staging.
@@ -259,6 +238,12 @@ hermes-agent:
 
       trading_production:
         lazy: true
+        # TODO(jomakori): TRADING_MCP_PROD_HTTP_TOKEN is not provisioned in the
+        # openagent Doppler config, so this server never authenticates. User
+        # action: add TRADING_MCP_PROD_HTTP_TOKEN (the prod engine's own token,
+        # never staging's TRADING_MCP_HTTP_TOKEN) to Doppler openagent secrets,
+        # or delete this entry plus trading_production in the tickerlight prod
+        # MCP gate if prod trading MCP is retired. Do not alias staging's key.
         # Live Alpaca-backed engine. Read-only on purpose: no place_order,
         # cancel_order, kill or arm_state in the include list below — a
         # separate (never-reused) prod token, distinct from staging's
