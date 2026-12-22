@@ -282,7 +282,7 @@ strands:
       # Released image. metadata-action strips the leading `v` from a semver
       # tag, so release v0.1.0 publishes as `0.1.0` — pinned by tag, never
       # `latest`, so a sync cannot move this Deployment on its own.
-      tag: "0.29.1"
+      tag: "0.30.0"
       subdomain: strands
   service:
     port: 8080
@@ -315,7 +315,6 @@ strands:
       # shared data/pg-main cluster. DATABASE_URL therefore rides envFrom
       # (<namespace>-vars) from Doppler like every other key, and this app owns
       # no SGCluster.
-
 # Moviebox Stremio addon — public production host. The app runs its own
 # allowlist/settings login, so moviebox.maklab.net is deliberately NOT in
 # services/helm/istio `privateHosts`: no Cloudflare Access app in front of it.
