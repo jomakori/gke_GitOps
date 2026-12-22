@@ -487,10 +487,15 @@ spec:
           {{- with .resources }}
           resources: {{ toYaml . | nindent 12 }}
           {{- end }}
-          {{- if and $svc.storage $svc.storage.size }}
+          {{- if or (and $svc.storage $svc.storage.size) .volumeMounts }}
           volumeMounts:
+          {{- if and $svc.storage $svc.storage.size }}
           - name: data
             mountPath: /data
+          {{- end }}
+          {{- with .volumeMounts }}
+          {{- toYaml . | nindent 12 }}
+          {{- end }}
           {{- end }}
           {{- end }}
       {{- if or (and $svc.storage $svc.storage.size) $svc.extraVolumes }}

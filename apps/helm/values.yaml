@@ -334,8 +334,55 @@ moviebox:
       tag: "0.3.2"
       subdomain: moviebox
       dopplerKeysRegexp: "^(ALLOWED_EMAILS|CRED_ENC_KEY_.*|DATABASE_URL|MOVIEBOX_.*|GOOGLE_OAUTH_.*)$"
+      env:
+        # MovieBox mobile BFF refuses this cluster's egress region; route API
+        # calls through the in-pod Psiphon proxy while keeping Google OAuth direct.
+        HTTPS_PROXY: http://127.0.0.1:8080
+        HTTP_PROXY: http://127.0.0.1:8080
+        NO_PROXY: "127.0.0.1,localhost,.googleapis.com,.google.com,.googleusercontent.com"
   service:
     port: 8080
+    extraVolumes:
+      - name: psiphon-config
+        emptyDir: {}
+    extraContainers:
+      - name: psiphon
+        image: swarupsengupta2007/psiphon:2.0.44
+        env:
+          - name: HTTP_PORT
+            value: "8080"
+          - name: SOCKS_PORT
+            value: "1080"
+          - name: EGRESS_REGION
+            value: "SG"
+          - name: DEVICE_REGION
+            value: "SG"
+        ports:
+          - containerPort: 8080
+            name: http-proxy
+        securityContext:
+          runAsNonRoot: false
+          runAsUser: 0
+          runAsGroup: 0
+          allowPrivilegeEscalation: false
+          capabilities:
+            drop:
+              - ALL
+            add:
+              - CHOWN
+              - SETUID
+              - SETGID
+              - FOWNER
+        resources:
+          requests:
+            cpu: 50m
+            memory: 128Mi
+          limits:
+            cpu: 250m
+            memory: 256Mi
+        volumeMounts:
+          - name: psiphon-config
+            mountPath: /config
     # Distroless static non-root image (uid 65532); no shell, no volume.
     podSecurityContext:
       runAsNonRoot: true
