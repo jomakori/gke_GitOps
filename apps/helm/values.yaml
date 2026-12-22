@@ -337,8 +337,8 @@ moviebox:
       env:
         # MovieBox mobile BFF refuses this cluster's egress region; route API
         # calls through the in-pod Psiphon proxy while keeping Google OAuth direct.
-        HTTPS_PROXY: http://127.0.0.1:8080
-        HTTP_PROXY: http://127.0.0.1:8080
+        HTTPS_PROXY: http://127.0.0.1:8888
+        HTTP_PROXY: http://127.0.0.1:8888
         NO_PROXY: "127.0.0.1,localhost,.googleapis.com,.google.com,.googleusercontent.com"
   service:
     port: 8080
@@ -350,7 +350,7 @@ moviebox:
         image: swarupsengupta2007/psiphon:2.0.44
         env:
           - name: HTTP_PORT
-            value: "8080"
+            value: "8888"
           - name: SOCKS_PORT
             value: "1080"
           - name: EGRESS_REGION
@@ -358,7 +358,7 @@ moviebox:
           - name: DEVICE_REGION
             value: "SG"
         ports:
-          - containerPort: 8080
+          - containerPort: 8888
             name: http-proxy
         securityContext:
           runAsNonRoot: false
