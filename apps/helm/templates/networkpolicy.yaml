@@ -3,8 +3,8 @@
   sidecar listener.
 
   Included from `app.manifests` only when `environments.<env>.sidecar.port`
-  is set, so an environment that keeps its sidecar on loopback (production
-  today) renders no NetworkPolicy and no Service port at all.
+  is set, so an environment that keeps its sidecar on loopback renders no
+  NetworkPolicy and no Service port at all.
 
   Selector is the pod's own app/env label pair — the same pair the Service
   and the Deployment use — so the policy cannot select the other
