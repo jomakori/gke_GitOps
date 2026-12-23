@@ -256,7 +256,7 @@ go run ./.assets/scripts/gitopsctl/cmd/gitopsctl mcp verify \
 | tickerlight.mcp.staging.port | int | `8090` |  |
 | tools.image.pullPolicy | string | `"IfNotPresent"` |  |
 | tools.image.repository | string | `"ghcr.io/jomakori/gitopsctl"` |  |
-| tools.image.tag | string | `"e715b027c4dbf038d20f76565ff9317f451bf7d6"` |  |
+| tools.image.tag | string | `"64b89a6210efeaaa2dd46bd3f035ea9ba2d11193"` |  |
 | vpa.enabled | bool | `true` |  |
 | vpa.targets[0].containers[0].controlledValues | string | `"RequestsOnly"` |  |
 | vpa.targets[0].containers[0].maxCpu | string | `"3"` |  |
