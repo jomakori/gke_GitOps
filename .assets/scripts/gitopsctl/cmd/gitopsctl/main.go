@@ -316,6 +316,7 @@ func cmdMCP(args []string) {
 	case "verify":
 		fs := flag.NewFlagSet("verify", flag.ExitOnError)
 		manifest := fs.String("manifest", mcp.DefaultManifest, "rendered MCP manifest path")
+		envKeysFile := fs.String("env-keys-file", "", "newline-delimited openagent-secrets ExternalSecret spec.data secretKey names (validate mode)")
 		mode := fs.String("mode", "preflight", "preflight, drift or validate")
 		var only multiFlag
 		fs.Var(&only, "only", "verify only this server (repeatable)")
@@ -325,7 +326,7 @@ func cmdMCP(args []string) {
 			os.Exit(2)
 		}
 		if *mode == "validate" {
-			os.Exit(mcp.ExecuteValidate(*manifest))
+			os.Exit(mcp.ExecuteValidate(*manifest, *envKeysFile))
 		}
 		os.Exit(mcp.Execute(*manifest, *mode, only))
 	default:

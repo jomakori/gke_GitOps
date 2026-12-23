@@ -1,6 +1,7 @@
 package mcp
 
 import (
+	"encoding/json"
 	"fmt"
 	"os"
 	"regexp"
@@ -227,15 +228,99 @@ func Validate(servers map[string]*Server) []Violation {
 	return violations
 }
 
+// envContractAllowlist is the documented exception list for ${VAR}/$VAR
+// placeholders supplied to the MCP verifier by an env source other than
+// openagent-secrets spec.data. The preflight Job and drift CronJob mount only
+// openagent-secrets (envFrom), so today every manifest placeholder key belongs
+// in that ExternalSecret's explicit data list. Add "VAR": "source" here only
+// together with wiring that second source into the verifier pod.
+var envContractAllowlist = map[string]string{}
+
+// ValidateEnvContract reports every manifest placeholder whose name is neither
+// explicitly declared in openagent-secrets spec.data nor listed in
+// envContractAllowlist. declared is the set of ExternalSecret data[].secretKey
+// values extracted by validate_mcp_manifest.sh.
+func ValidateEnvContract(servers map[string]*Server, declared map[string]bool) []Violation {
+	var violations []Violation
+	names := make([]string, 0, len(servers))
+	for name := range servers {
+		names = append(names, name)
+	}
+	sort.Strings(names)
+
+	for _, name := range names {
+		server := servers[name]
+		if server == nil {
+			continue
+		}
+		raw, err := json.Marshal(server)
+		if err != nil {
+			continue
+		}
+		seen := map[string]bool{}
+		for _, match := range placeholders.FindAllStringSubmatch(string(raw), -1) {
+			placeholder := match[1]
+			if placeholder == "" {
+				placeholder = match[2]
+			}
+			if placeholder != "" {
+				seen[placeholder] = true
+			}
+		}
+		for _, placeholder := range sortedKeys(seen) {
+			if declared[placeholder] {
+				continue
+			}
+			if _, ok := envContractAllowlist[placeholder]; ok {
+				continue
+			}
+			violations = append(violations, Violation{
+				Server:  name,
+				Rule:    "env-contract",
+				Message: fmt.Sprintf("placeholder ${%s} has no declared env source in openagent-secrets spec.data", placeholder),
+			})
+		}
+	}
+	return violations
+}
+
+// LoadEnvKeys parses the newline-delimited secretKey names extracted from the
+// openagent-secrets ExternalSecret (comments and blanks ignored).
+func LoadEnvKeys(path string) (map[string]bool, error) {
+	raw, err := os.ReadFile(path)
+	if err != nil {
+		return nil, err
+	}
+	keys := map[string]bool{}
+	for _, line := range strings.Split(string(raw), "\n") {
+		key := strings.TrimSpace(line)
+		if key == "" || strings.HasPrefix(key, "#") {
+			continue
+		}
+		key = strings.Trim(key, "\"'")
+		keys[key] = true
+	}
+	return keys, nil
+}
+
 // ExecuteValidate is the static-policy runner for `mcp verify --mode
 // validate`: load the manifest, apply the ported policy, print one FAIL line
 // per violation, exit 0 when clean and 1 when any violation. No network or
-// JSON-RPC work happens here.
-func ExecuteValidate(manifestPath string) int {
+// JSON-RPC work happens here. envKeysPath points at the ExternalSecret
+// spec.data secretKey list; when omitted no placeholder is considered declared.
+func ExecuteValidate(manifestPath, envKeysPath string) int {
 	servers, err := LoadManifest(manifestPath)
 	if err != nil {
 		fmt.Fprintf(os.Stderr, "cannot load manifest %s: %v\n", manifestPath, err)
 		return 1
+	}
+	declared := map[string]bool{}
+	if envKeysPath != "" {
+		declared, err = LoadEnvKeys(envKeysPath)
+		if err != nil {
+			fmt.Fprintf(os.Stderr, "cannot load env keys %s: %v\n", envKeysPath, err)
+			return 1
+		}
 	}
 	enabled, parked := 0, 0
 	for _, server := range servers {
@@ -252,6 +337,7 @@ func ExecuteValidate(manifestPath string) int {
 	fmt.Printf("== MCP manifest validate: %d server(s) (enabled: %d, parked: %d)\n", len(servers), enabled, parked)
 
 	violations := Validate(servers)
+	violations = append(violations, ValidateEnvContract(servers, declared)...)
 	for _, violation := range violations {
 		fmt.Printf("  %s\n", violation)
 	}

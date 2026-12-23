@@ -238,18 +238,7 @@ hermes-agent:
 
       trading_production:
         lazy: true
-        # TODO(jomakori): TRADING_MCP_PROD_HTTP_TOKEN is not provisioned in the
-        # openagent Doppler config, so this server never authenticates. User
-        # action: add TRADING_MCP_PROD_HTTP_TOKEN (the prod engine's own token,
-        # never staging's TRADING_MCP_HTTP_TOKEN) to Doppler openagent secrets,
-        # or delete this entry plus trading_production in the tickerlight prod
-        # MCP gate if prod trading MCP is retired. Do not alias staging's key.
-        # Live Alpaca-backed engine. Read-only on purpose: no place_order,
-        # cancel_order, kill or arm_state in the include list below — a
-        # separate (never-reused) prod token, distinct from staging's
-        # TRADING_MCP_HTTP_TOKEN. Hardcoded: -f values are not templated and
-        # hermes-agent renders config without tpl; keep in sync with
-        # tickerlight.mcp.production.
+        # Live Alpaca-backed read-only trading engine; prod-only token, never staging's TRADING_MCP_HTTP_TOKEN.
         url: "http://tickerlight-production.tickerlight-production.svc.cluster.local:8090/mcp"
         headers:
           Authorization: "Bearer ${TRADING_MCP_PROD_HTTP_TOKEN}"

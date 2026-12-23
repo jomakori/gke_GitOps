@@ -3,6 +3,8 @@ package mcp
 import (
 	"encoding/json"
 	"fmt"
+	"os"
+	"path/filepath"
 	"strings"
 	"testing"
 )
@@ -300,12 +302,97 @@ func TestValidate(t *testing.T) {
 	}
 }
 
+func TestValidateEnvContract(t *testing.T) {
+	cases := []struct {
+		name     string
+		manifest string
+		declared map[string]bool
+		want     []Violation
+	}{
+		{
+			name: "declared placeholder passes",
+			manifest: `{
+				"argocd": {"lazy": true, "command": "npx", "args": ["-y", "argocd-mcp@0.9.0"], "connect_timeout": 180, "idle_timeout_seconds": 1800, "max_lifetime_seconds": 21600` + npxCache("argocd") + `, "env": {"npm_config_cache": "/opt/data/.npm-mcp/argocd", "ARGOCD_API_TOKEN": "${MCP_ARGOCD_TOKEN}"}, "tools": {"include": ["list_applications"], "resources": false, "prompts": false}}` + parkedPair + `
+			}`,
+			declared: map[string]bool{"MCP_ARGOCD_TOKEN": true},
+		},
+		{
+			name: "undeclared braced placeholder fails",
+			manifest: `{
+				"argocd": {"lazy": true, "command": "npx", "args": ["-y", "argocd-mcp@0.9.0"], "connect_timeout": 180, "idle_timeout_seconds": 1800, "max_lifetime_seconds": 21600` + npxCache("argocd") + `, "env": {"npm_config_cache": "/opt/data/.npm-mcp/argocd", "ARGOCD_API_TOKEN": "${MISSING_TOKEN}"}, "tools": {"include": ["list_applications"], "resources": false, "prompts": false}}` + parkedPair + `
+			}`,
+			declared: map[string]bool{"MCP_ARGOCD_TOKEN": true},
+			want: []Violation{{
+				Server:  "argocd",
+				Rule:    "env-contract",
+				Message: "placeholder ${MISSING_TOKEN} has no declared env source in openagent-secrets spec.data",
+			}},
+		},
+		{
+			name: "undeclared bare placeholder fails",
+			manifest: `{
+				"argocd": {"lazy": true, "command": "npx", "args": ["-y", "argocd-mcp@0.9.0"], "connect_timeout": 180, "idle_timeout_seconds": 1800, "max_lifetime_seconds": 21600` + npxCache("argocd") + `, "headers": {"Authorization": "Bearer $MISSING_BARE_TOKEN"}, "tools": {"include": ["list_applications"], "resources": false, "prompts": false}}` + parkedPair + `
+			}`,
+			declared: map[string]bool{},
+			want: []Violation{{
+				Server:  "argocd",
+				Rule:    "env-contract",
+				Message: "placeholder ${MISSING_BARE_TOKEN} has no declared env source in openagent-secrets spec.data",
+			}},
+		},
+	}
+	for _, c := range cases {
+		t.Run(c.name, func(t *testing.T) {
+			got := ValidateEnvContract(parseManifest(t, c.manifest), c.declared)
+			if len(got) != len(c.want) {
+				t.Fatalf("ValidateEnvContract() = %d violation(s), want %d:\n%s", len(got), len(c.want), violationsString(got))
+			}
+			for i := range c.want {
+				if got[i] != c.want[i] {
+					t.Errorf("violation[%d] = %+v, want %+v", i, got[i], c.want[i])
+				}
+			}
+		})
+	}
+}
+
+func TestExecuteValidateRejectsUndeclaredPlaceholder(t *testing.T) {
+	manifest := writeManifest(t, parseManifest(t, `{
+		"argocd": {"lazy": true, "command": "npx", "args": ["-y", "argocd-mcp@0.9.0"], "connect_timeout": 180, "idle_timeout_seconds": 1800, "max_lifetime_seconds": 21600`+npxCache("argocd")+`, "env": {"npm_config_cache": "/opt/data/.npm-mcp/argocd", "MISSING_TOKEN": "${MISSING_TOKEN}"}, "tools": {"include": ["list_applications"], "resources": false, "prompts": false}}`+parkedPair+`
+	}`))
+	keys := filepath.Join(t.TempDir(), "env-keys.txt")
+	if err := os.WriteFile(keys, []byte("DOPPLER_TOKEN\nMCP_ARGOCD_TOKEN\n"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+
+	rc := 0
+	out := captureStdout(t, func() { rc = ExecuteValidate(manifest, keys) })
+	if rc != 1 {
+		t.Fatalf("ExecuteValidate(undeclared placeholder) rc = %d, want 1\n%s", rc, out)
+	}
+	if !strings.Contains(out, "FAIL argocd") || !strings.Contains(out, "[env-contract]") || !strings.Contains(out, "${MISSING_TOKEN}") {
+		t.Fatalf("undeclared placeholder must fail with env-contract violation:\n%s", out)
+	}
+
+	if err := os.WriteFile(keys, []byte("DOPPLER_TOKEN\nMCP_ARGOCD_TOKEN\nMISSING_TOKEN\n"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	rc = 1
+	out = captureStdout(t, func() { rc = ExecuteValidate(manifest, keys) })
+	if rc != 0 {
+		t.Fatalf("ExecuteValidate(declared placeholder) rc = %d, want 0\n%s", rc, out)
+	}
+	if !strings.Contains(out, "OK — manifest is pinned, bounded and fully declared") {
+		t.Fatalf("declared placeholder run must print OK line:\n%s", out)
+	}
+}
+
 func TestExecuteValidateCleanAndViolations(t *testing.T) {
 	clean := writeManifest(t, parseManifest(t, `{
 		"argocd": {"lazy": true, "command": "npx", "args": ["-y", "argocd-mcp@0.9.0"], "connect_timeout": 180, "idle_timeout_seconds": 1800, "max_lifetime_seconds": 21600`+npxCache("argocd")+`, "tools": {"include": ["x"], "resources": false, "prompts": false}}`+parkedPair+`
 	}`))
 	rc := 1
-	out := captureStdout(t, func() { rc = ExecuteValidate(clean) })
+	out := captureStdout(t, func() { rc = ExecuteValidate(clean, "") })
 	if rc != 0 {
 		t.Fatalf("clean rc = %d, want 0\n%s", rc, out)
 	}
@@ -316,7 +403,7 @@ func TestExecuteValidateCleanAndViolations(t *testing.T) {
 	bad := writeManifest(t, parseManifest(t, `{
 		"argocd": {"lazy": true, "command": "npx", "args": ["-y", "argocd-mcp@latest"], "connect_timeout": 180, "idle_timeout_seconds": 1800, "max_lifetime_seconds": 21600`+npxCache("argocd")+`, "tools": {"include": ["x"], "resources": false, "prompts": false}}`+parkedPair+`
 	}`))
-	out = captureStdout(t, func() { rc = ExecuteValidate(bad) })
+	out = captureStdout(t, func() { rc = ExecuteValidate(bad, "") })
 	if rc != 1 {
 		t.Fatalf("bad rc = %d, want 1\n%s", rc, out)
 	}

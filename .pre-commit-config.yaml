@@ -121,11 +121,12 @@ repos:
           gitopsctl `mcp verify --mode validate` static policy (pins,
           timeouts, lifecycle, parked duplicates, tool surface, each npx
           server's own package cache, a uvx server's toolchain env, auth-probe
-          declarations). Same binary as the CI step. Skips when the Go
-          toolchain is absent.
+          declarations, and each manifest placeholder having an explicit
+          openagent-secrets ExternalSecret spec.data key). Same binary as the
+          CI step. Skips when the Go toolchain is absent.
         entry: .assets/scripts/validate_mcp_manifest.sh
         language: system
-        files: ^services/helm/openagent/(values\.yaml|values/.*\.yaml|templates/hooks\.yaml)$
+        files: ^services/helm/openagent/(values\.yaml|values/.*\.yaml|templates/hooks\.yaml|templates/secrets\.yaml)$
         pass_filenames: false
       - id: helm-template-balance
         name: Helm template block balance (gitopsctl chart templates)

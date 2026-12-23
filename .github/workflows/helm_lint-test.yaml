@@ -311,8 +311,11 @@ jobs:
           # declaring tools.include + resources/prompts — the surface the
           # preflight Job and drift CronJob certify at runtime — every npx
           # server declaring its OWN npm_config_cache, every uvx server
-          # declaring its toolchain layout, and every auth_probe naming a
-          # declared tool. Static policy lives in the binary, not in a Python
+          # declaring its toolchain layout, every auth_probe naming a
+          # declared tool, and every ${VAR} placeholder in the manifest
+          # having an explicit openagent-secrets ExternalSecret spec.data
+          # key (or a documented allowlist entry for another chart env
+          # source). Static policy lives in the binary, not in a Python
           # script.
           .assets/scripts/validate_mcp_manifest.sh
 
