@@ -325,3 +325,42 @@ func TestSyncProfileSecretsQuotesValues(t *testing.T) {
 		t.Fatalf("managed env =\n%q\nwant\n%q", body, want)
 	}
 }
+
+func TestSyncProfileTokenDirsSharesLaunchStore(t *testing.T) {
+	root := t.TempDir()
+	profiles := filepath.Join(root, "profiles")
+	tokens := filepath.Join(root, "mcp-tokens")
+	atlas := filepath.Join(profiles, "atlas")
+	private := filepath.Join(profiles, "oracle")
+	for _, d := range []string{tokens, atlas, private, filepath.Join(private, "mcp-tokens")} {
+		if err := os.MkdirAll(d, 0o755); err != nil {
+			t.Fatal(err)
+		}
+	}
+	for _, p := range []string{filepath.Join(atlas, "config.yaml"), filepath.Join(private, "config.yaml")} {
+		if err := os.WriteFile(p, []byte("model: x\n"), 0o600); err != nil {
+			t.Fatal(err)
+		}
+	}
+	if err := os.WriteFile(filepath.Join(private, "mcp-tokens", "keep.json"), []byte("{}"), 0o600); err != nil {
+		t.Fatal(err)
+	}
+
+	linked := syncProfileTokenDirs(profiles, tokens)
+	if len(linked) != 1 || linked[0] != filepath.Join(atlas, "mcp-tokens") {
+		t.Fatalf("linked = %v, want only the atlas profile link", linked)
+	}
+	target, err := os.Readlink(filepath.Join(atlas, "mcp-tokens"))
+	if err != nil || target != tokens {
+		t.Fatalf("symlink target = %q, err=%v, want %q", target, err, tokens)
+	}
+	// Idempotent on the second boot.
+	if again := syncProfileTokenDirs(profiles, tokens); len(again) != 0 {
+		t.Fatalf("second run relinked %v", again)
+	}
+	// A real per-profile token directory is preserved.
+	fi, err := os.Lstat(filepath.Join(private, "mcp-tokens"))
+	if err != nil || fi.Mode()&os.ModeSymlink != 0 {
+		t.Fatalf("private token dir was replaced by a symlink (err=%v)", err)
+	}
+}

@@ -39,6 +39,53 @@ func SyncProfileMCP() {
 	} else if written {
 		logf("profile secret scope: mirrored %d of %d launch MCP variables into %s", mirrored, referenced, managedScopeEnv)
 	}
+	for _, link := range syncProfileTokenDirs(profiles, filepath.Join(dataRoot, "mcp-tokens")) {
+		logf("profile oauth: %s reuses the shared MCP token store", link)
+	}
+}
+
+// syncProfileTokenDirs links each profile's <hermes home>/mcp-tokens to the
+// shared store at the data root. Hermes caches OAuth tokens under
+// <HERMES_HOME>/mcp-tokens, so a profile-scoped process otherwise starts with
+// no cached tokens and re-runs the OAuth probe at every boot. Existing real
+// directories are left alone (a per-profile login that should not leak).
+func syncProfileTokenDirs(profilesRoot, tokensDir string) []string {
+	entries, err := os.ReadDir(profilesRoot)
+	if err != nil {
+		if !os.IsNotExist(err) {
+			logf("profile oauth: read profiles: %v", err)
+		}
+		return nil
+	}
+	var linked []string
+	for _, entry := range entries {
+		if !entry.IsDir() {
+			continue
+		}
+		profileDir := filepath.Join(profilesRoot, entry.Name())
+		if _, err := os.Stat(filepath.Join(profileDir, "config.yaml")); err != nil {
+			continue
+		}
+		link := filepath.Join(profileDir, "mcp-tokens")
+		if fi, err := os.Lstat(link); err == nil {
+			if fi.Mode()&os.ModeSymlink == 0 {
+				continue
+			}
+			if target, err := os.Readlink(link); err == nil && target == tokensDir {
+				continue
+			}
+			if err := os.Remove(link); err != nil {
+				logf("profile oauth: replace %s: %v", link, err)
+				continue
+			}
+		}
+		if err := os.Symlink(tokensDir, link); err != nil {
+			logf("profile oauth: link %s: %v", link, err)
+			continue
+		}
+		linked = append(linked, link)
+	}
+	return linked
 }
 
 func syncProfileMCP(launchConfigPath, profilesRoot string) ([]string, error) {

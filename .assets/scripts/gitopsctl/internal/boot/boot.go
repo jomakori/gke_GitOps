@@ -22,13 +22,18 @@ import (
 const (
 	codegraphServer  = "codegraph"
 	codegraphWorkers = 4
-	downloadWorkers  = 4
-	reposDir         = "/opt/data/repos"
-	home             = "/opt/data/home"
-	binDir           = "/opt/data/bin"
-	miseDir          = "/opt/data/mise"
-	miseConfig       = "/mise/mise.toml"
-	runtimeUID       = 10000
+	// codegraphBootBudget bounds the whole boot indexing stage. A cold npx sync
+	// of a repo with nested worktrees can take minutes; hermes can start
+	// without an index (codegraph_explore re-syncs on demand), so the boot
+	// stage gives up rather than stalling handover.
+	codegraphBootBudget = 60
+	downloadWorkers     = 4
+	reposDir            = "/opt/data/repos"
+	home                = "/opt/data/home"
+	binDir              = "/opt/data/bin"
+	miseDir             = "/opt/data/mise"
+	miseConfig          = "/mise/mise.toml"
+	runtimeUID          = 10000
 )
 
 func logf(format string, args ...any) {
@@ -279,12 +284,26 @@ func prewarm(manifest string) {
 
 // runTimeout is runEnv with a deadline, so a registry hang cannot block handover.
 func runTimeout(env []string, seconds int, name string, args ...string) error {
-	ctx, cancel := context.WithTimeout(context.Background(), time.Duration(seconds)*time.Second)
+	return runTimeoutCtx(context.Background(), env, seconds, name, args...)
+}
+
+// runTimeoutCtx is runTimeout under a parent deadline. The child gets its own
+// process group so a timed-out npx also takes its node children with it.
+func runTimeoutCtx(parent context.Context, env []string, seconds int, name string, args ...string) error {
+	ctx, cancel := context.WithTimeout(parent, time.Duration(seconds)*time.Second)
 	defer cancel()
 	cmd := exec.CommandContext(ctx, name, args...)
 	cmd.Env = env
 	cmd.Stdout = os.Stdout
 	cmd.Stderr = os.Stderr
+	cmd.SysProcAttr = &syscall.SysProcAttr{Setpgid: true}
+	cmd.Cancel = func() error {
+		if cmd.Process == nil {
+			return nil
+		}
+		return syscall.Kill(-cmd.Process.Pid, syscall.SIGKILL)
+	}
+	cmd.WaitDelay = 5 * time.Second
 	return cmd.Run()
 }
 
@@ -315,19 +334,103 @@ func codegraphCommandFor(spec, path string) codegraphCommand {
 
 // IndexRepository runs codegraph init-or-sync for path and returns the verb used.
 func IndexRepository(base []string, spec, cache, path string) (string, error) {
+	return indexRepository(context.Background(), base, spec, cache, path)
+}
+
+func indexRepository(ctx context.Context, base []string, spec, cache, path string) (string, error) {
 	cmd := codegraphCommandFor(spec, path)
 	env := append([]string(nil), base...)
 	env = setEnv(env, "CODEGRAPH_TELEMETRY", "0")
 	env = setEnv(env, "npm_config_cache", cache)
 	env = setEnv(env, "npm_config_loglevel", "error")
-	if err := runTimeout(env, cmd.budget, "npx", cmd.args...); err != nil {
+	if err := runTimeoutCtx(ctx, env, cmd.budget, "npx", cmd.args...); err != nil {
 		return cmd.verb, err
 	}
 	return cmd.verb, nil
 }
 
+// gitCommonDir resolves the shared git directory for a checkout. A plain repo
+// returns its .git dir; a linked worktree returns the main checkout's .git
+// (via its gitdir/commondir files). Empty when path is not a git checkout.
+func gitCommonDir(repo string) string {
+	gitPath := filepath.Join(repo, ".git")
+	fi, err := os.Lstat(gitPath)
+	if err != nil {
+		return ""
+	}
+	if fi.IsDir() {
+		return filepath.Clean(gitPath)
+	}
+	data, err := os.ReadFile(gitPath)
+	if err != nil {
+		return ""
+	}
+	line := strings.TrimSpace(string(data))
+	rest, ok := strings.CutPrefix(line, "gitdir:")
+	if !ok {
+		return ""
+	}
+	gitdir := strings.TrimSpace(rest)
+	if !filepath.IsAbs(gitdir) {
+		gitdir = filepath.Join(repo, gitdir)
+	}
+	gitdir = filepath.Clean(gitdir)
+	if cd, err := os.ReadFile(filepath.Join(gitdir, "commondir")); err == nil {
+		common := strings.TrimSpace(string(cd))
+		if !filepath.IsAbs(common) {
+			common = filepath.Join(gitdir, common)
+		}
+		return filepath.Clean(common)
+	}
+	return gitdir
+}
+
+// codegraphRepo is one checkout to index; first entry per common dir wins.
+type codegraphRepo struct {
+	name   string
+	path   string
+	linked bool
+}
+
+// collectCodegraphRepos lists top-level git checkouts under root, skipping
+// linked worktrees when the same repository already has a checkout selected
+// (deduped by resolved git common dir). Primary checkouts win over worktrees.
+func collectCodegraphRepos(root string) []codegraphRepo {
+	entries, err := os.ReadDir(root)
+	if err != nil {
+		return nil
+	}
+	index := map[string]int{}
+	var repos []codegraphRepo
+	for _, e := range entries {
+		repo := filepath.Join(root, e.Name())
+		if !e.IsDir() || !exists(filepath.Join(repo, ".git")) {
+			continue
+		}
+		common := gitCommonDir(repo)
+		if common == "" {
+			continue
+		}
+		fi, _ := os.Lstat(filepath.Join(repo, ".git"))
+		linked := fi != nil && !fi.IsDir()
+		if i, dup := index[common]; dup {
+			if linked || !repos[i].linked {
+				logf("codegraph: skipping duplicate checkout %s (shares git dir with an indexed repo)", e.Name())
+				continue
+			}
+			logf("codegraph: skipping duplicate checkout %s (shares git dir with an indexed repo)", repos[i].name)
+			repos[i] = codegraphRepo{name: e.Name(), path: repo, linked: linked}
+			continue
+		}
+		index[common] = len(repos)
+		repos = append(repos, codegraphRepo{name: e.Name(), path: repo, linked: linked})
+	}
+	return repos
+}
+
 // codegraphIndexes indexes each git repo under reposDir, or catches an existing
-// index up.
+// index up. The whole stage is bounded by codegraphBootBudget so a slow repo
+// cannot stall handover; an unfinished index is non-fatal.
 func codegraphIndexes(env []string, manifest string) {
 	servers, err := mcp.LoadManifest(manifest)
 	if err != nil {
@@ -342,31 +445,33 @@ func codegraphIndexes(env []string, manifest string) {
 		logf("npx missing — codegraph indexes skipped")
 		return
 	}
-	entries, err := os.ReadDir(reposDir)
-	if err != nil {
-		return
-	}
+	repos := collectCodegraphRepos(reposDir)
+	ctx, cancel := context.WithTimeout(context.Background(), codegraphBootBudget*time.Second)
+	defer cancel()
 	// One npx per repo, each in its own process tree, so the repos index
 	// concurrently instead of queueing behind the slowest one.
 	var wg sync.WaitGroup
 	workers := make(chan struct{}, codegraphWorkers)
-	for _, e := range entries {
-		repo := filepath.Join(reposDir, e.Name())
-		if !e.IsDir() || !exists(filepath.Join(repo, ".git")) {
-			continue
-		}
+	for _, r := range repos {
 		wg.Add(1)
-		go func(name, repo string) {
+		go func(r codegraphRepo) {
 			defer wg.Done()
 			workers <- struct{}{}
 			defer func() { <-workers }()
-			verb, err := IndexRepository(env, spec, cache, repo)
-			if err != nil {
-				logf("codegraph %s %s failed (non-fatal): %v", verb, name, err)
+			if ctx.Err() != nil {
 				return
 			}
-			logf("codegraph %s: %s", verb, name)
-		}(e.Name(), repo)
+			verb, err := indexRepository(ctx, env, spec, cache, r.path)
+			if err != nil {
+				if ctx.Err() != nil {
+					logf("codegraph %s %s stopped: boot budget of %ds spent (non-fatal)", verb, r.name, codegraphBootBudget)
+					return
+				}
+				logf("codegraph %s %s failed (non-fatal): %v", verb, r.name, err)
+				return
+			}
+			logf("codegraph %s: %s", verb, r.name)
+		}(r)
 	}
 	wg.Wait()
 }
