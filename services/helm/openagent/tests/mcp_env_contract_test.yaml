@@ -1,0 +1,136 @@
+suite: openagent MCP manifest env contract (openagent-secrets ExternalSecret)
+# The MCP preflight Job and drift CronJob mount only openagent-secrets, so every
+# ${VAR} in the rendered openagent-mcp-manifest ConfigMap must be an explicit
+# spec.data key of this ExternalSecret. validate_mcp_manifest.sh enforces the
+# rendered-manifest side; these assertions keep the declaration itself pinned.
+release:
+  name: openagent
+  namespace: openagent
+tests:
+  - it: keeps the full Doppler sync but explicitly declares every manifest placeholder key
+    documentSelector:
+      path: metadata.name
+      value: openagent-secrets
+    asserts:
+      - isKind:
+          of: ExternalSecret
+      - equal:
+          path: spec.secretStoreRef.kind
+          value: ClusterSecretStore
+      - equal:
+          path: spec.secretStoreRef.name
+          value: doppler-svc-openagent
+      - equal:
+          path: spec.target.name
+          value: openagent-secrets
+      - equal:
+          path: spec.dataFrom[0].find.name.regexp
+          value: ".*"
+      - contains:
+          path: spec.data
+          content:
+            secretKey: DOPPLER_TOKEN
+            remoteRef:
+              key: MCP_DOPPLER_TOKEN
+      - contains:
+          path: spec.data
+          content:
+            secretKey: MCP_GITHUB_TOKEN
+            remoteRef:
+              key: MCP_GITHUB_TOKEN
+      - contains:
+          path: spec.data
+          content:
+            secretKey: MCP_ARGOCD_TOKEN
+            remoteRef:
+              key: MCP_ARGOCD_TOKEN
+      - contains:
+          path: spec.data
+          content:
+            secretKey: MCP_GRAFANA_TOKEN
+            remoteRef:
+              key: MCP_GRAFANA_TOKEN
+      - contains:
+          path: spec.data
+          content:
+            secretKey: MCP_GRAFANA_URL
+            remoteRef:
+              key: MCP_GRAFANA_URL
+      - contains:
+          path: spec.data
+          content:
+            secretKey: GOOGLE_OAUTH_CLIENT_ID
+            remoteRef:
+              key: GOOGLE_OAUTH_CLIENT_ID
+      - contains:
+          path: spec.data
+          content:
+            secretKey: GOOGLE_OAUTH_CLIENT_SECRET
+            remoteRef:
+              key: GOOGLE_OAUTH_CLIENT_SECRET
+      - contains:
+          path: spec.data
+          content:
+            secretKey: PLANE_API_KEY
+            remoteRef:
+              key: PLANE_API_KEY
+      - contains:
+          path: spec.data
+          content:
+            secretKey: PLANE_WORKSPACE_SLUG
+            remoteRef:
+              key: PLANE_WORKSPACE_SLUG
+      - contains:
+          path: spec.data
+          content:
+            secretKey: ODMCP_TOKEN
+            remoteRef:
+              key: ODMCP_TOKEN
+      - contains:
+          path: spec.data
+          content:
+            secretKey: BW_CLIENTID
+            remoteRef:
+              key: BW_CLIENTID
+      - contains:
+          path: spec.data
+          content:
+            secretKey: BW_CLIENTSECRET
+            remoteRef:
+              key: BW_CLIENTSECRET
+      - contains:
+          path: spec.data
+          content:
+            secretKey: BW_PASSWORD
+            remoteRef:
+              key: BW_PASSWORD
+      - contains:
+          path: spec.data
+          content:
+            secretKey: TRADING_MCP_HTTP_TOKEN
+            remoteRef:
+              key: TRADING_MCP_HTTP_TOKEN
+      - contains:
+          path: spec.data
+          content:
+            secretKey: TRADING_MCP_PROD_HTTP_TOKEN
+            remoteRef:
+              key: TRADING_MCP_PROD_HTTP_TOKEN
+
+  - it: sources the production trading MCP token from its own Doppler key, never staging's
+    documentSelector:
+      path: metadata.name
+      value: openagent-secrets
+    asserts:
+      - contains:
+          path: spec.data
+          content:
+            secretKey: TRADING_MCP_PROD_HTTP_TOKEN
+            remoteRef:
+              key: TRADING_MCP_PROD_HTTP_TOKEN
+      - notContains:
+          path: spec.data
+          content:
+            secretKey: TRADING_MCP_PROD_HTTP_TOKEN
+            remoteRef:
+              key: TRADING_MCP_HTTP_TOKEN
