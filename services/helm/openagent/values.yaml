@@ -12,7 +12,7 @@ ghcrPullSecret: ""
 tools:
   image:
     repository: ghcr.io/jomakori/gitopsctl
-    tag: 9506369800ca71f3c24a119460d03985063628f6
+    tag: e715b027c4dbf038d20f76565ff9317f451bf7d6
     pullPolicy: IfNotPresent
 
 # ── Hermes Agent ────────────────────────────────────────────────────
