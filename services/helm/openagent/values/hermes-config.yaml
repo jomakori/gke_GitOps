@@ -70,8 +70,123 @@ hermes-agent:
       auto_archive_days: 7
     skills:
       disabled:
+        - agent-gateway-research
+        - agent-session-observability
+        - airtable
+        - alertmanager-discord-alerts
+        - architecture-diagram
+        - arxiv
+        - ascii-art
+        - ascii-video
+        - audiocraft-audio-generation
+        - baoyu-infographic
+        - blogwatcher
+        - box
+        - chart-contract-tests
+        - ci-pipeline-verification
         - claude-code
+        - cleanup
+        - codebase-inspection
         - codex
+        - coding-agent-gateway-wiring
+        - comfyui
+        - competitor-news-monitor
+        - constraint-driven-development
+        - dependency-advisory-triage
+        - design-md
+        - document-to-action-items
+        - documentation-and-adrs
+        - docx
+        - dogfood
+        - doubt-driven-development
+        - drawio-diagrams
+        - email-inbox-triage
+        - evaluating-llms-harness
+        - excalidraw
+        - gif-search
+        - github-api-git
+        - github-auth
+        - github-issues
+        - heartmula
+        - helm-service-removal
+        - helm-template-lint
+        - hermes-agent-skill-authoring
+        - hermes-architecture-research
+        - hermes-multimodal-delegation
+        - himalaya
+        - huggingface-hub
+        - humanizer
+        - i-have-adhd
+        - iac-resource-retirement
+        - image-and-resource-hygiene
+        - incident-and-postmortem
+        - inert-config-audit
+        - inspecting-hermes-desktop-dom
+        - json-style-guide
+        - jupyter-live-kernel
+        - k8s-deployment-architecture
+        - k8s-eso-auth-recovery
+        - k8s-workload-rbac-verification
+        - kubernetes-client-data-layer
+        - litmus-chaos-custom-mongodb
+        - llama-cpp
+        - llm-cost-evaluation
+        - llm-wiki
+        - logo-design
+        - managed-plugin-bug-hunt
+        - manim-video
+        - maps
+        - markdown-pdf-documents
+        - meeting-action-items
+        - microsoft-office
+        - mongodb-image-swap-and-upgrades
+        - nano-pdf
+        - native-multiarch-publishing
+        - node-disk-attribution
+        - node-inspect-debugger
+        - notion
+        - obsidian
+        - ocr-and-documents
+        - openagent-tooling-verification
+        - openhue
+        - p5js
+        - pdf
+        - petdex
+        - polymarket
+        - ponytail
+        - popular-web-designs
+        - powerpoint
+        - pretext
+        - product-spec-lookup
+        - python-debugpy
+        - python-style-guide
+        - rental-deal-screening
+        - restore-tested-backups
+        - runtime-verification
+        - segment-anything-model
+        - selfhosted-service-integration
+        - serving-llms-vllm
+        - shell-style-guide
+        - simplify-code
+        - social-media-video-extraction
+        - songsee
+        - songwriting-and-ai-music
+        - spike
+        - strands-staging-preview-pin
+        - sympozium-platform
+        - temp-file-paths
+        - terraform-plan-apply-diagnostics
+        - tilt-k3d-dev-loop
+        - touchdesigner-mcp
+        - upstream-skill-import
+        - verifying-changes-take-effect
+        - weekly-review-planning
+        - weights-and-biases
+        - xlsx
+        - xurl
+        - xvfb-desktop-e2e
+        - youtube-content
+        - yuanbao
     tool_output:
       max_lines: 500
     hooks:
@@ -238,7 +353,8 @@ hermes-agent:
         max_search_limit: 20
         # 2000 degrades the catalog to names-only (-3k tokens); every tool stays listed by name.
         listing_max_tokens: 2000
-    # Compact sooner — 530K-token requests came from late compaction.
+    # Compact sooner — 530K-token requests came from late compaction. 120K keeps the
+    # trigger early; at 80K a session compacted about every 10 API calls.
     compression:
       enabled: true
       threshold: 0.35
@@ -246,8 +362,8 @@ hermes-agent:
       # Use OpenCode Go flash lane for LLM-driven compaction/summarization when supported.
       model: deepseek-v4-flash-go
       provider: litellm
-      threshold_tokens: 80000
-      proactive_prune_tokens: 48000
+      threshold_tokens: 120000
+      proactive_prune_tokens: 80000
     delegation:
       # Delegated children ride the Go Flash lane; the hops below absorb a cap 429.
       model: deepseek-v4-flash-go
@@ -282,6 +398,9 @@ hermes-agent:
       # Cold gateway start with many plugins/MCP servers exceeded the 10s default once
       load_timeout_seconds: 60
       enabled:
+        - aux-ledger
+        - chat-length
+        - compache
         - discord-platform
         - omo
         - session-deeplink
