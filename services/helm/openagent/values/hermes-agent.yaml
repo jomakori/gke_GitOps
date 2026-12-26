@@ -59,6 +59,9 @@ hermes-agent:
           key: HERMES_WEBHOOK_SECRET
     - name: COMPACHE_POLICY
       value: "/opt/data/compache-policy.json"
+    # sizes, times and token counts of every turn, never text, for a later fit.
+    - name: COMPACHE_RECORD
+      value: "/opt/data/compache-record"
   extraVolumes:
     - name: hermes-hooks
       configMap:
