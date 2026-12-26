@@ -17,7 +17,7 @@ RUN CGO_ENABLED=0 go build -tags no_voice -trimpath -ldflags="-s -w" -o /out/dis
 FROM tsl0922/ttyd:1.7.7@sha256:9a058c087bca6df456cb728514eafe778ea384369a622b3604c8b5256b67237d AS ttyd-upstream
 
 # Stage 3: minimal runtime combining both binaries.
-FROM debian:12-slim@sha256:e67eeead736ff7bbe258ef088bff683635c561b1fcfefad0806c1df4ab49ce0e
+FROM debian:12-slim@sha256:8fc23199a66929a35c183c2592c022cd5a99f07fd512fc0e1b9cee4b7329fe2c
 ARG DISCORDO_COMMIT
 ARG TTYD_VERSION
 LABEL org.opencontainers.image.title="discordo-web" \
