@@ -56,6 +56,16 @@ tests:
         documentSelector:
           path: metadata.name
           value: openagent-hermes-agent
+  - it: records turn sizes and timings for a later fit
+    asserts:
+      - contains:
+          path: spec.template.spec.containers[0].env
+          content:
+            name: COMPACHE_RECORD
+            value: /opt/data/compache-record
+        documentSelector:
+          path: metadata.name
+          value: openagent-hermes-agent
   - it: ships the policy configmap
     template: templates/compache-policy.yaml
     asserts:
