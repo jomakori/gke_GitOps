@@ -1,0 +1,66 @@
+suite: compache context engine wiring
+# context.engine selects the plugin-registered engine; COMPACHE_POLICY must
+# point at the mounted policy file or the engine loads with no policy and
+# quietly does nothing. Subchart templates need explicit chart-local paths in
+# `templates:` (as the mount tests do), so list them and select the document;
+# cfgmap/data assertions also carry documentSelector for the same reason.
+templates:
+  - charts/hermes-agent/templates/deployment.yaml
+  - charts/hermes-agent/templates/configmap.yaml
+  - charts/hermes-agent/templates/secret.yaml
+  - templates/compache-policy.yaml
+release:
+  name: openagent
+  namespace: openagent
+tests:
+  - it: selects the compache context engine in the seeded config
+    asserts:
+      - matchRegex:
+          path: data["config.yaml"]
+          pattern: "(?m)^context:$"
+        documentSelector:
+          path: metadata.name
+          value: openagent-hermes-agent-config
+      - matchRegex:
+          path: data["config.yaml"]
+          pattern: "(?m)^  engine: compache$"
+        documentSelector:
+          path: metadata.name
+          value: openagent-hermes-agent-config
+  - it: points COMPACHE_POLICY at the mounted policy file
+    asserts:
+      - contains:
+          path: spec.template.spec.containers[0].env
+          content:
+            name: COMPACHE_POLICY
+            value: /opt/data/compache-policy.json
+        documentSelector:
+          path: metadata.name
+          value: openagent-hermes-agent
+      - contains:
+          path: spec.template.spec.containers[0].volumeMounts
+          content:
+            name: compache-policy
+            mountPath: /opt/data/compache-policy.json
+            subPath: policy.json
+            readOnly: true
+        documentSelector:
+          path: metadata.name
+          value: openagent-hermes-agent
+      - contains:
+          path: spec.template.spec.volumes
+          content:
+            name: compache-policy
+            configMap:
+              name: openagent-hermes-compache-policy
+        documentSelector:
+          path: metadata.name
+          value: openagent-hermes-agent
+  - it: ships the policy configmap
+    template: templates/compache-policy.yaml
+    asserts:
+      - isKind:
+          of: ConfigMap
+      - matchRegex:
+          path: data["policy.json"]
+          pattern: "compache-agent-v1"

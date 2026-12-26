@@ -1,0 +1,18 @@
+{{- if .Values.hermes.enabled }}
+# compache context-engine policy for the hermes agent. Read by the compache
+# plugin from COMPACHE_POLICY; fitted with `compache default --agent` for
+# deepseek-v4-flash-go (keep newest 8 tool rounds, trim older once the prompt
+# cache has expired, reopen tool for the model).
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: openagent-hermes-compache-policy
+  namespace: {{ .Values.namespace }}
+  labels:
+    {{- include "openagent.labels" . | nindent 4 }}
+  annotations:
+    argocd.argoproj.io/sync-wave: "0"
+data:
+  policy.json: |
+{{ .Files.Get "files/compache-policy.json" | indent 4 }}
+{{- end }}
