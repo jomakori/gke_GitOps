@@ -14,7 +14,7 @@ RUN git clone https://github.com/ayn2op/discordo.git . && git checkout --detach 
 RUN CGO_ENABLED=0 go build -tags no_voice -trimpath -ldflags="-s -w" -o /out/discordo .
 
 # Stage 2: pinned upstream ttyd image, used only as a source for the ttyd binary.
-FROM tsl0922/ttyd:1.7.7@sha256:9a058c087bca6df456cb728514eafe778ea384369a622b3604c8b5256b67237d AS ttyd-upstream
+FROM tsl0922/ttyd:1.7.8@sha256:07b31849387b0824f3e6fbf7932ea9923a64fb10335a1451e205d42433666d07 AS ttyd-upstream
 
 # Stage 3: minimal runtime combining both binaries.
 FROM debian:12-slim@sha256:e67eeead736ff7bbe258ef088bff683635c561b1fcfefad0806c1df4ab49ce0e
