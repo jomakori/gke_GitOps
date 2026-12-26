@@ -364,6 +364,10 @@ hermes-agent:
       provider: litellm
       threshold_tokens: 120000
       proactive_prune_tokens: 80000
+    # compache owns trimming; the built-in compressor's thresholds above stay
+    # as its fallback when the conversation outgrows the model context.
+    context:
+      engine: compache
     delegation:
       # Delegated children ride the Go Flash lane; the hops below absorb a cap 429.
       model: deepseek-v4-flash-go

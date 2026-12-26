@@ -1,0 +1,29 @@
+{
+  "schema_version": "compache-agent-v1",
+  "model_spec": {
+    "model_id": "deepseek-v4-flash-go",
+    "context_tokens": 1000000,
+    "cache_ttl_seconds": 300,
+    "cache_min_tokens": 0,
+    "cache_block_tokens": 1,
+    "read_multiplier": 0.1,
+    "write_multiplier": 1.0,
+    "output_multiplier": 4.0,
+    "ping_output_tokens": 0,
+    "expansion_output_tokens": 16,
+    "bytes_per_token": 4.0,
+    "part_overhead_tokens": 6,
+    "byte_limit": 16000000,
+    "assumption_note": "Caller-supplied illustrative economics; not verified provider prices or billing.",
+    "schema_version": "compache-model-spec-v1"
+  },
+  "recipe": {
+    "rounds": 8,
+    "ratio": 2.0,
+    "tool_pings": 3,
+    "user_pings": 0
+  },
+  "reserve_tokens": 8192,
+  "training_threads": [],
+  "pricing": null
+}

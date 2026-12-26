@@ -57,6 +57,8 @@ hermes-agent:
         secretKeyRef:
           name: openagent-secrets
           key: HERMES_WEBHOOK_SECRET
+    - name: COMPACHE_POLICY
+      value: "/opt/data/compache-policy.json"
   extraVolumes:
     - name: hermes-hooks
       configMap:
@@ -94,6 +96,9 @@ hermes-agent:
     - name: trading-guard-plugin
       configMap:
         name: openagent-hermes-trading-guard
+    - name: compache-policy
+      configMap:
+        name: openagent-hermes-compache-policy
   extraVolumeMounts:
     - name: hermes-hooks
       mountPath: /opt/data/hooks/discord-session-link
@@ -123,6 +128,10 @@ hermes-agent:
       readOnly: true
     - name: trading-guard-plugin
       mountPath: /opt/data/plugins/trading-guard
+      readOnly: true
+    - name: compache-policy
+      mountPath: /opt/data/compache-policy.json
+      subPath: policy.json
       readOnly: true
     - name: storage-gc-cron
       mountPath: /opt/data/scripts/storage_gc_cron.sh
