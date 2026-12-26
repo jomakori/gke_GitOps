@@ -5,7 +5,7 @@ ARG DISCORDO_COMMIT=976d7584f1a9db706c4304eba0d2b1782ffc4450
 ARG TTYD_VERSION=1.7.7
 
 # Stage 1: compile discordo. no_voice drops the C-compiler/libpulse/libasound requirement (CGO_ENABLED=0 works).
-FROM golang:1.27-bookworm@sha256:d4287285014a0f2664e06158c254c19ac707abbdc2120e66cf6a5b6b6d29ed8f AS discordo-build
+FROM golang:1.27-bookworm@sha256:d545147393d9f53226bb60624f0f53a6173493c9d3eb456ec800e15b9152036e AS discordo-build
 ARG DISCORDO_COMMIT
 WORKDIR /src
 # git is needed only to fetch the pinned commit; discordo publishes no releases or tags.
